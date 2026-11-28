@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Navbar } from "@/components/navbar";
-import { TermCard, type TermCourse } from "@/components/plan/term-card";
+import { RefreshCw, Sparkles } from "lucide-react";
+import { PageContainer, PageHeader } from "@/components/layout/page-header";
+import type { OutsideCourse } from "@/components/plan/plan-map";
+import { PlanViews } from "@/components/plan/plan-views";
+import type { TermCourse } from "@/components/plan/term-card";
 import { DEFAULT_COURSE_CREDITS } from "@/lib/planner/generate-plan";
 import { generatePlanAction } from "@/lib/planner/actions";
 import type { PlanChange } from "@/lib/planner/recalculate-plan";
@@ -81,7 +84,7 @@ export default async function PlanView({
     }
 
     const loadFailed = Boolean(coursesError || settingsError);
-    const { credits, toTake } = planInputs(courses);
+    const { credits, toTake, prereqMap } = planInputs(courses);
     const creditsOf = (code: string) => credits[code] ?? DEFAULT_COURSE_CREDITS;
     const courseByCode = new Map(courses.map((course) => [normalizeCourseCode(course.course_code), course]));
 
@@ -123,6 +126,7 @@ export default async function PlanView({
     const generateButton = (
         <form action={generatePlanAction}>
             <Button type="submit" variant={savedPlan ? "outline" : "default"}>
+                {savedPlan ? <RefreshCw data-icon="inline-start" aria-hidden /> : <Sparkles data-icon="inline-start" aria-hidden />}
                 {savedPlan ? "Regenerate Plan" : "Generate Plan"}
             </Button>
         </form>
@@ -130,32 +134,51 @@ export default async function PlanView({
 
     const changeText = change ? describeChange(change) : null;
 
+    // data for the interactive map: prerequisites of planned courses, and
+    // what we know about prerequisites that are not in the plan
+    const planTerms = (savedPlan?.terms ?? []).map((term) => ({
+        term: term.term,
+        courses: termCourses(term.courses),
+    }));
+    const planPrerequisites = Object.fromEntries(
+        plannedCodes.map((code) => [code, prereqMap[code] ?? []])
+    );
+    const outsidePlan: Record<string, OutsideCourse> = Object.fromEntries(
+        courses
+            .map((course) => normalizeCourseCode(course.course_code))
+            .filter((code) => !plannedSet.has(code))
+            .map((code) => [
+                code,
+                { name: courseByCode.get(code)?.course_name ?? null, status: courseByCode.get(code)?.status ?? "" },
+            ])
+    );
+
     return (
-        <div className="flex flex-1 flex-col">
-            <Navbar />
-            <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 py-10">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                    <div className="max-w-2xl">
-                        <h1 className="text-2xl font-semibold">My Academic Plan</h1>
-                        <p className="mt-1 text-sm text-muted-foreground">
+        <PageContainer>
+                <PageHeader
+                    title="My Academic Plan"
+                    description={
+                        <>
                             Your in-progress, failed and dropped courses, placed after their
                             prerequisites and kept within your credit limit. It updates when
                             you change a course&apos;s status.
-                        </p>
-                    </div>
-                    {!loadFailed && (
-                        <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
-                            <p className="text-sm text-muted-foreground">
-                                Credit limit: <strong className="text-foreground">{creditLimit}</strong> per term
-                                {" · "}
-                                <Link href="/profile" className="font-medium text-foreground underline-offset-4 hover:underline">
-                                    Change in Profile
-                                </Link>
-                            </p>
-                            {savedPlan && generateButton}
-                        </div>
-                    )}
-                </div>
+                        </>
+                    }
+                    actions={
+                        !loadFailed && (
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                                <p className="text-sm text-muted-foreground">
+                                    Credit limit: <strong className="text-foreground">{creditLimit}</strong> per term
+                                    {" · "}
+                                    <Link href="/profile" className="font-medium text-foreground underline-offset-4 hover:underline">
+                                        Change in Profile
+                                    </Link>
+                                </p>
+                                {savedPlan && generateButton}
+                            </div>
+                        )
+                    }
+                />
 
                 {coursesError && (
                     <Alert variant="destructive">
@@ -242,32 +265,27 @@ export default async function PlanView({
 
                 {!loadFailed && savedPlan && savedPlan.terms.length > 0 && (
                     <>
-                        <dl className="grid grid-cols-3 gap-3">
+                        <dl className="grid grid-cols-3 gap-2 sm:gap-3">
                             {[
                                 ["Terms left", savedPlan.terms.length],
                                 ["Courses left", plannedCodes.length],
                                 ["Credits left", creditsLeft],
                             ].map(([label, value]) => (
-                                <div key={label} className="rounded-xl border bg-card px-4 py-3">
+                                <div key={label} className="rounded-xl border bg-card px-3 py-3 sm:px-4">
                                     <dt className="text-xs text-muted-foreground">{label}</dt>
                                     <dd className="mt-1 text-xl font-semibold tabular-nums">{value}</dd>
                                 </div>
                             ))}
                         </dl>
 
-                        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                            {savedPlan.terms.map((term) => (
-                                <TermCard
-                                    key={term.term}
-                                    term={term.term}
-                                    courses={termCourses(term.courses)}
-                                    creditLimit={creditLimit}
-                                />
-                            ))}
-                        </div>
+                        <PlanViews
+                            terms={planTerms}
+                            prerequisites={planPrerequisites}
+                            outside={outsidePlan}
+                            creditLimit={creditLimit}
+                        />
                     </>
                 )}
-            </main>
-        </div>
+        </PageContainer>
     );
 }
