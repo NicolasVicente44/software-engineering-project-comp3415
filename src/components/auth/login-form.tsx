@@ -50,6 +50,7 @@ function SignInForm() {
           required
           minLength={8}
           autoComplete="current-password"
+          placeholder="••••••••"
         />
       </div>
       <FormFeedback state={state} />
