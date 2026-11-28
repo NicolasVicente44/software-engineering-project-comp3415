@@ -19,8 +19,16 @@ describe("CourseCard", () => {
 
         expect(screen.getByText("Software Engineering")).toBeInTheDocument();
         expect(screen.getByText("COMP-4312")).toBeInTheDocument();
-        expect(screen.getByText("Credits: 1")).toBeInTheDocument();
-        expect(screen.getByText("Status: Completed")).toBeInTheDocument();
+        expect(screen.getByText("1").parentElement).toHaveTextContent("1 credit");
+        expect(screen.getByText("Completed").parentElement).toHaveTextContent("Status: Completed");
+    });
+
+    it("lists the prerequisites when the course has them", () => {
+        render(<CourseCard course={{ ...course, prerequisites: ["COMP-1411", "COMP-2477"] }} />);
+
+        expect(screen.getByText("COMP-1411")).toBeInTheDocument();
+        expect(screen.getByText("COMP-2477")).toBeInTheDocument();
+        expect(screen.queryByText("No prerequisites")).not.toBeInTheDocument();
     });
 
     it("displays the edit and delete controls", () => {
