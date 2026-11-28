@@ -1,5 +1,5 @@
 import { CourseForm } from "@/components/courses/course-form";
-import { Navbar } from "@/components/navbar";
+import { PageContainer } from "@/components/layout/page-header";
 import { updateCourse } from "@/lib/courses/actions";
 import { createClient } from "@/lib/supabase/server";
 import { redirect, notFound } from "next/navigation";
@@ -36,10 +36,7 @@ export default async function EditCourse({ params }: EditCourseProps) {
     }
 
     return (
-        <div className="flex flex-1 flex-col">
-            <Navbar />
-
-            <main className="mx-auto w-full max-w-2xl px-4 py-10">
+        <PageContainer>
                 <Card>
                     <CardHeader>
                         <CardTitle>Update Course</CardTitle>
@@ -55,7 +52,6 @@ export default async function EditCourse({ params }: EditCourseProps) {
                         />
                     </CardContent>
                 </Card>
-            </main>
-        </div>
+        </PageContainer>
     );
 }
