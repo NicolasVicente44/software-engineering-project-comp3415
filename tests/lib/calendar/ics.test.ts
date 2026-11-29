@@ -8,6 +8,7 @@ const WINTER: CalendarTerm = {
   label: "Winter 2027",
   start: "2027-01-05",
   end: "2027-04-23",
+  approximate: true,
   courses: ["COMP-2477", "COMP-3415"],
 };
 
@@ -16,6 +17,7 @@ const FALL: CalendarTerm = {
   label: "Fall 2027",
   start: "2027-09-08",
   end: "2027-12-18",
+  approximate: true,
   courses: ["COMP-4411"],
 };
 

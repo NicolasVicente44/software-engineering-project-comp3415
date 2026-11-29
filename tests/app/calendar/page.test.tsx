@@ -104,9 +104,11 @@ describe("CalendarView (us-10)", () => {
         expect(settingsEq).toHaveBeenCalledWith("user_id", "user-1234");
         expect(screen.getByRole("heading", { name: "My Calendar" })).toBeInTheDocument();
         expect(screen.getByText("Winter 2027 · Term 1")).toBeInTheDocument();
-        expect(screen.getByText("Jan 5, 2027 – Apr 23, 2027")).toBeInTheDocument();
+        expect(screen.getByText("Jan 4, 2027 – Apr 6, 2027")).toBeInTheDocument();
         expect(screen.getByText("Fall 2027 · Term 2")).toBeInTheDocument();
         expect(screen.getByText("Sep 8, 2027 – Dec 18, 2027")).toBeInTheDocument();
+        // only the term without official dates is marked (issue #34)
+        expect(screen.getByText("approx.").closest("[data-slot=card]")).toHaveTextContent("Fall 2027 · Term 2");
         expect(screen.getByText("COMP-2477")).toBeInTheDocument();
         expect(screen.getByText("COMP-3415")).toBeInTheDocument();
         // only the saved plan is shown, not a freshly generated one (us-10)

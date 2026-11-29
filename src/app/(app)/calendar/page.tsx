@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CalendarDays, Download } from "lucide-react";
+import { Download } from "lucide-react";
+import { TermDateRange } from "@/components/calendar/term-date-range";
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { getTermDates } from "@/lib/calendar/terms";
 import { loadPlanData } from "@/lib/planner/saved-plan";
@@ -12,19 +13,9 @@ import { buttonVariants } from "@/components/ui/button";
 import {
     Card,
     CardContent,
-    CardDescription,
     CardHeader,
     CardTitle,
 } from "@/components/ui/card";
-
-// "2027-01-05" -> "Jan 5, 2027" in utc so the day never shifts (us-10)
-const formatDate = (date: string) =>
-    new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", {
-        timeZone: "UTC",
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-    });
 
 export default async function CalendarView() {
     const supabase = await createClient();
@@ -59,7 +50,7 @@ export default async function CalendarView() {
         <PageContainer>
             <PageHeader
                 title="My Calendar"
-                description="Your saved plan by term. Term dates are approximate."
+                description="Your saved plan by term."
                 actions={
                     terms.length > 0 && (
                         <a href="/calendar/export" download className={buttonVariants()}>
@@ -120,10 +111,7 @@ export default async function CalendarView() {
                             <Card>
                                 <CardHeader>
                                     <CardTitle>{`${term.label} · Term ${term.term}`}</CardTitle>
-                                    <CardDescription className="flex items-center gap-1.5">
-                                        <CalendarDays className="size-3.5 shrink-0" aria-hidden />
-                                        <span>{`${formatDate(term.start)} – ${formatDate(term.end)}`}</span>
-                                    </CardDescription>
+                                    <TermDateRange start={term.start} end={term.end} approximate={term.approximate} />
                                 </CardHeader>
                                 <CardContent>
                                     {term.courses.length === 0 ? (
