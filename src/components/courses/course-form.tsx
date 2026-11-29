@@ -2,7 +2,11 @@
 import { useActionState } from "react";
 import type { CourseActionState } from "@/lib/courses/actions";
 
+import { CLASS_DAYS, toHourMinute } from "@/lib/courses/class-times";
+import type { ClassDay } from "@/types/course";
+
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -23,6 +27,9 @@ type Course = {
     credits: number;
     status: "completed" | "in_progress" | "dropped" | "failed";
     prerequisites?: string[];
+    class_days?: ClassDay[] | null;
+    class_start?: string | null;
+    class_end?: string | null;
 };
 
 type CourseFormProps = {
@@ -82,6 +89,31 @@ export function CourseForm({ action, course  }: CourseFormProps) {
                     </SelectContent>
                 </Select>
             </div>
+
+            <fieldset className="md:col-span-2">
+                <legend className="mb-2 text-sm font-medium">Class Times (optional)</legend>
+                <div className="flex flex-col gap-3">
+                    <div className="flex flex-wrap gap-4">
+                        {CLASS_DAYS.map((day) => (
+                            <Label key={day.value} className="font-normal">
+                                <Checkbox name="class_days" value={day.value} defaultChecked={course?.class_days?.includes(day.value) ?? false}/>
+                                {day.label}
+                            </Label>
+                        ))}
+                    </div>
+                    <div className="grid gap-4 md:grid-cols-2">
+                        <div className="flex flex-col gap-2">
+                            <Label htmlFor="class_start">Start Time</Label>
+                            <Input id="class_start" name="class_start" type="time" defaultValue={toHourMinute(course?.class_start ?? "")}/>
+                        </div>
+                        <div className="flex flex-col gap-2">
+                            <Label htmlFor="class_end">End Time</Label>
+                            <Input id="class_end" name="class_end" type="time" defaultValue={toHourMinute(course?.class_end ?? "")}/>
+                        </div>
+                    </div>
+                    <p className="text-xs text-muted-foreground">Shown on your calendar while the course is in progress.</p>
+                </div>
+            </fieldset>
 
             <Button type="submit" disabled={pending} className="w-full md:col-span-2 md:w-auto md:justify-self-start md:px-6"> 
                 {pending
