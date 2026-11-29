@@ -22,6 +22,24 @@ vi.mock("@/lib/planner/saved-plan", () => ({
     recalculateSavedPlan,
 }));
 
+const expectedValues = (formData: FormData) => {
+    const status = formData.get("status");
+
+    return {
+        course_name: formData.get("course_name") as string ?? "",
+        course_code: formData.get("course_code") as string ?? "",
+        credits: formData.get("credits") as string ?? "",
+        prerequisites: formData.get("prerequisites") as string ?? "",
+        status:
+            status === "completed" ||
+            status === "in_progress" ||
+            status === "dropped" ||
+            status === "failed"
+                ? status
+                : undefined,
+    };
+};
+
 describe("createCourse", () => {
     it("error is returned when the user is not signed in", async () => {
         
@@ -122,7 +140,7 @@ describe("createCourse", () => {
         const result = await createCourse({}, formData);
 
         expect(result).toEqual({
-            error: "Course name can not be empty and must contain at least one letter."
+            error: "Course name can not be empty and must contain at least one letter.", values: expectedValues(formData)
         });
     });
 
@@ -150,7 +168,7 @@ describe("createCourse", () => {
         const result = await createCourse({}, formData);
 
         expect(result).toEqual({
-            error: "Course name can not be empty and must contain at least one letter."
+            error: "Course name can not be empty and must contain at least one letter.", values: expectedValues(formData)
         });
     });
 
@@ -178,7 +196,7 @@ describe("createCourse", () => {
         const result = await createCourse({}, formData);
 
         expect(result).toEqual({
-            error: "Course code must be in the format ABCD-#### and is required."
+            error: "Course code must be in the format ABCD-#### and is required.", values: expectedValues(formData)
         });
     });
 
@@ -206,10 +224,9 @@ describe("createCourse", () => {
         const result = await createCourse({}, formData);
 
         expect(result).toEqual({
-            error: "Course code must be in the format ABCD-#### and is required."
+            error: "Course code must be in the format ABCD-#### and is required.", values: expectedValues(formData)
         });
     });
-
 
     it("error is returned when credit number is invalid", async () => {
         const getUser = vi.fn().mockResolvedValue({
@@ -245,7 +262,7 @@ describe("createCourse", () => {
         const result = await createCourse({}, formData);
 
         expect(result).toEqual({
-            error: "Number of credits must be a positive number."
+            error: "Number of credits must be a positive number.", values: expectedValues(formData)
         });
 
         
@@ -286,7 +303,7 @@ describe("createCourse", () => {
         const result = await createCourse({}, formData);
 
         expect(result).toEqual({
-            error: "Status must be completed, in_progress, dropped, or failed."
+            error: "Status must be completed, in_progress, dropped, or failed.", values: expectedValues(formData)
         });
     });
 
@@ -335,7 +352,7 @@ describe("createCourse", () => {
         const result = await createCourse({}, formData);
 
         expect(result).toEqual({
-            error: "Unable to add course. Please try again."
+            error: "Unable to add course. Please try again.", values: expectedValues(formData)
         });
     });
 
@@ -392,7 +409,7 @@ describe("createCourse", () => {
         const result = await createCourse({}, inProgressFormData());
 
         expect(result).toEqual({
-            error: "Missing prerequisites: COMP-2477"
+            error: "Missing prerequisites: COMP-2477", values: expectedValues(inProgressFormData())
         });
         expect(insert).not.toHaveBeenCalled();
     });
@@ -451,7 +468,7 @@ describe("createCourse", () => {
         consoleError.mockRestore();
 
         expect(result).toEqual({
-            error: "Could not check prerequisites."
+            error: "Could not check prerequisites.", values: expectedValues(inProgressFormData())
         });
         expect(insert).not.toHaveBeenCalled();
     });
@@ -513,7 +530,7 @@ describe("createCourse", () => {
         const result = await createCourse({}, formData);
 
         expect(result).toEqual({
-            error: "Prerequisite courses not found: COMP-9999. Please add them first then try again."
+            error: "Prerequisite courses not found: COMP-9999. Please add them first then try again.", values: expectedValues(formData)
         });
 
         expect(insert).not.toHaveBeenCalled();
@@ -560,7 +577,7 @@ describe("createCourse", () => {
         const result = await createCourse({}, formData);
 
         expect(result).toEqual({
-            error: "Adding this course with this prerequisite would cause a circular prerequisite."
+            error: "Adding this course with this prerequisite would cause a circular prerequisite.", values: expectedValues(formData)
         });
 
         expect(insert).not.toHaveBeenCalled();
@@ -731,7 +748,7 @@ describe("updateCourse", () => {
         const result = await updateCourse({}, formData);
 
         expect(result).toEqual({
-            error: "A valid course ID is required."
+            error: "A valid course ID is required.", values: expectedValues(formData)
         });
     });
 
@@ -744,7 +761,7 @@ describe("updateCourse", () => {
         const result = await updateCourse({}, formData);
 
         expect(result).toEqual({
-            error: "Course name can not be empty and must contain at least one letter."
+            error: "Course name can not be empty and must contain at least one letter.", values: expectedValues(formData)
         });
     });
 
@@ -757,7 +774,7 @@ describe("updateCourse", () => {
         const result = await updateCourse({}, formData);
 
         expect(result).toEqual({
-            error: "Course name can not be empty and must contain at least one letter."
+            error: "Course name can not be empty and must contain at least one letter.", values: expectedValues(formData)
         });
     });
 
@@ -770,7 +787,7 @@ describe("updateCourse", () => {
         const result = await updateCourse({}, formData);
 
         expect(result).toEqual({
-            error: "Course code must be in the format ABCD-#### and is required."
+            error: "Course code must be in the format ABCD-#### and is required.", values: expectedValues(formData)
         });
     });
 
@@ -783,7 +800,7 @@ describe("updateCourse", () => {
         const result = await updateCourse({}, formData);
 
         expect(result).toEqual({
-            error: "Course code must be in the format ABCD-#### and is required."
+            error: "Course code must be in the format ABCD-#### and is required.", values: expectedValues(formData)
         });
     });
 
@@ -819,7 +836,7 @@ describe("updateCourse", () => {
         const result = await updateCourse({}, formData);
 
         expect(result).toEqual({
-            error: "Number of credits is required."
+            error: "Number of credits is required.", values: expectedValues(formData)
         });
     });
 
@@ -855,7 +872,7 @@ describe("updateCourse", () => {
         const result = await updateCourse({}, formData);
 
         expect(result).toEqual({
-            error: "Number of credits must be a positive number."
+            error: "Number of credits must be a positive number.", values: expectedValues(formData)
         });
     });
 
@@ -891,7 +908,7 @@ describe("updateCourse", () => {
         const result = await updateCourse({}, formData);
 
         expect(result).toEqual({
-            error: "Number of credits must be a positive number."
+            error: "Number of credits must be a positive number.", values: expectedValues(formData)
         });
     });
 
@@ -927,7 +944,7 @@ describe("updateCourse", () => {
         const result = await updateCourse({}, formData);
 
         expect(result).toEqual({
-            error: "Please select a valid course status."
+            error: "Please select a valid course status.", values: expectedValues(formData)
         });
     });
 
@@ -975,7 +992,7 @@ describe("updateCourse", () => {
         const result = await updateCourse({}, validFormData());
 
         expect(result).toEqual({
-            error: "Unable to update course. Please try again."
+            error: "Unable to update course. Please try again.", values: expectedValues(validFormData())
         });
     });
 
@@ -1027,7 +1044,7 @@ describe("updateCourse", () => {
         const result = await updateCourse({}, formData);
 
         expect(result).toEqual({
-            error: "Editing this course with this prerequisite would cause a circular prerequisite."
+            error: "Editing this course with this prerequisite would cause a circular prerequisite.", values: expectedValues(formData)
         });
 
         expect(update).not.toHaveBeenCalled();
@@ -1076,7 +1093,7 @@ describe("updateCourse", () => {
         const result = await updateCourse({}, formData);
 
         expect(result).toEqual({
-            error: "Prerequisite courses not found: COMP-9999. Please add them first then try again."
+            error: "Prerequisite courses not found: COMP-9999. Please add them first then try again.", values: expectedValues(formData)
         });
 
         expect(update).not.toHaveBeenCalled();
@@ -1232,7 +1249,7 @@ describe("updateCourse", () => {
         expect(update).toHaveBeenCalledTimes(2);
 
         expect(result).toEqual({ // error when actually updating dependents
-            error: "Course was renamed, but some dependent prerequisites could not be updated."
+            error: "Course was renamed, but some dependent prerequisites could not be updated.", values: expectedValues(formData)
         });
 
         expect(redirect).not.toHaveBeenCalled();
