@@ -1,5 +1,5 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import type { CourseActionState } from "@/lib/courses/actions";
 
 import { CLASS_DAYS, toHourMinute } from "@/lib/courses/class-times";
@@ -50,6 +50,13 @@ export function CourseForm({ action, course  }: CourseFormProps) {
     const initialState: CourseActionState = {};
     const [state, formAction, pending] = useActionState(action, initialState);
     const isEditing = !!course;
+    // a submit resets the form but not the ticks on screen, so remount the checkboxes
+    const [lastState, setLastState] = useState(state);
+    const [results, setResults] = useState(0);
+    if (state !== lastState) {
+        setLastState(state);
+        setResults(results + 1);
+    }
     return (
         <form action={formAction} noValidate className="grid gap-4 md:grid-cols-2">
             {course && (<input type="hidden" name="id" value={course.id} />)}
@@ -93,7 +100,7 @@ export function CourseForm({ action, course  }: CourseFormProps) {
             <fieldset className="md:col-span-2">
                 <legend className="mb-2 text-sm font-medium">Class Times (optional)</legend>
                 <div className="flex flex-col gap-3">
-                    <div className="flex flex-wrap gap-4">
+                    <div key={results} className="flex flex-wrap gap-4">
                         {CLASS_DAYS.map((day) => (
                             <Label key={day.value} className="font-normal">
                                 <Checkbox name="class_days" value={day.value} defaultChecked={course?.class_days?.includes(day.value) ?? false}/>

@@ -152,6 +152,25 @@ describe("CourseForm class times (issue #34)", () => {
         expect(submittedData.get("class_end")).toBe("14:30");
     });
 
+    it("submits the days shown as ticked after an error", async () => {
+        const action = vi.fn(async (previousState: CourseActionState, formData: FormData) => ({
+            error: `days: ${formData.getAll("class_days").join(",")}`,
+        }));
+        render(<CourseForm action={action} />);
+        const submit = screen.getByRole("button", { name: "Add Course" });
+
+        await userEvent.click(screen.getByRole("checkbox", { name: "Mon" }));
+        await userEvent.click(submit);
+        expect(await screen.findByText("days: MON")).toBeInTheDocument();
+
+        // the form resets after a submit, so the tick has to go with it
+        expect(screen.getByRole("checkbox", { name: "Mon" })).not.toBeChecked();
+
+        await userEvent.click(screen.getByRole("checkbox", { name: "Mon" }));
+        await userEvent.click(submit);
+        expect(action.mock.calls.at(-1)![1].getAll("class_days")).toEqual(["MON"]);
+    });
+
     it("shows a class time error like the other form errors", async () => {
         const action = vi.fn(async () => ({ error: "Class end time must be after the start time." }));
         render(<CourseForm action={action} />);
