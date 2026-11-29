@@ -39,7 +39,7 @@ const mockSupabase = (
     return { from, eq, settingsSelect, settingsEq };
 };
 
-const course = (course_code: string, status = "in_progress", extra: Record<string, unknown> = {}) => ({
+const course = (course_code: string, status = "failed", extra: Record<string, unknown> = {}) => ({
     course_code,
     course_name: `${course_code} name`,
     credits: 0.5,
@@ -57,7 +57,7 @@ const savedPlan = (terms: { term: number; courses: string[] }[], extra: Record<s
 });
 
 const COURSES = {
-    data: [course("COMP-2477"), course("COMP-3415"), course("COMP-4411", "failed")],
+    data: [course("COMP-2477"), course("COMP-3415", "dropped"), course("COMP-4411", "completed")],
     error: null,
 };
 
@@ -172,7 +172,7 @@ describe("CalendarView (us-10)", () => {
         render(await CalendarView());
 
         expect(
-            screen.getByText("No courses to show. Add courses as in progress, failed or dropped on the Courses page.")
+            screen.getByText("No courses to show. Add courses as failed or dropped on the Courses page.")
         ).toBeInTheDocument();
         expect(exportLink()).not.toBeInTheDocument();
     });
@@ -232,6 +232,20 @@ describe("CalendarView this term (issue #34)", () => {
         expect(within(thisTerm().getByRole("list", { name: "Monday classes" })).getByText("COMP-2477")).toBeInTheDocument();
         expect(thisTerm().getByRole("link", { name: "Edit COMP-3415" })).toHaveAttribute("href", "/courses/2/edit");
         expect(thisTerm().queryByText("COMP-4411")).not.toBeInTheDocument();
+    });
+
+    it("shows an in-progress course this term, not again in an older saved plan", async () => {
+        mockSupabase(
+            { data: [course("COMP-2477", "in_progress", { id: "1" }), course("COMP-3415")], error: null },
+            savedPlan([{ term: 1, courses: ["COMP-2477", "COMP-3415"] }])
+        );
+
+        render(await CalendarView());
+
+        expect(thisTerm().getByText("COMP-2477")).toBeInTheDocument();
+        const plan = within(screen.getByRole("list", { name: "Plan by term" }));
+        expect(plan.getByText("COMP-3415")).toBeInTheDocument();
+        expect(plan.queryByText("COMP-2477")).not.toBeInTheDocument();
     });
 
     it("keeps the plan and the export button next to the week", async () => {

@@ -32,7 +32,7 @@ const mockSupabase = (
   return { from, eq, settingsSelect, settingsEq };
 };
 
-const course = (course_code: string, status = "in_progress") => ({
+const course = (course_code: string, status = "failed") => ({
   course_code,
   course_name: `${course_code} name`,
   credits: 0.5,
@@ -49,7 +49,7 @@ const savedPlan = (terms: { term: number; courses: string[] }[]) => ({
 });
 
 const COURSES = {
-  data: [course("COMP-2477"), course("COMP-3415"), course("COMP-4411", "failed")],
+  data: [course("COMP-2477"), course("COMP-3415", "dropped"), course("COMP-4411", "completed")],
   error: null,
 };
 
@@ -176,18 +176,21 @@ describe("GET /calendar/export weekly classes (issue #34)", () => {
     mockSupabase(
       {
         data: [
-          { ...course("COMP-2477"), ...times },
-          course("COMP-3415"),
+          { ...course("COMP-2477", "in_progress"), ...times },
+          course("COMP-3415", "in_progress"),
           { ...course("COMP-4411", "failed"), ...times },
         ],
         error: null,
       },
-      savedPlan([{ term: 1, courses: ["COMP-2477"] }]),
+      // an older plan that still lists the in-progress COMP-2477
+      savedPlan([{ term: 1, courses: ["COMP-2477", "COMP-4411"] }]),
     );
 
     const body = await (await GET()).text();
 
     expect(body.match(/^RRULE:.*$/gm)).toHaveLength(1);
+    expect(body).toContain("SUMMARY:COMP-4411\r\n");
+    expect(body).not.toContain("SUMMARY:COMP-2477\r\n");
     expect(body).toContain("RRULE:FREQ=WEEKLY;BYDAY=TU;UNTIL=20261208T235959\r\n");
     expect(body).toContain("UID:comp-2477-class@gradpath\r\n");
     expect(body).toContain("SUMMARY:Winter 2027 starts\r\n");

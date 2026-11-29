@@ -350,7 +350,7 @@ export function PlanMap({ terms, prerequisites, outside, creditLimit }: PlanMapP
                   <ul className="flex flex-col gap-1.5">
                     {activeRequires.map((code) => {
                       const term = termOf.get(code);
-                      const done = outside[code]?.status === "completed";
+                      const status = outside[code]?.status;
                       return (
                         <li key={code}>
                           <button
@@ -362,9 +362,13 @@ export function PlanMap({ terms, prerequisites, outside, creditLimit }: PlanMapP
                             <span className="font-mono text-xs">{code}</span>
                             {term !== undefined ? (
                               <span className="text-xs text-sky-600 dark:text-sky-400">Term {term}</span>
-                            ) : done ? (
+                            ) : status === "completed" ? (
                               <span className="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
                                 <Check className="size-3" aria-hidden /> Completed
+                              </span>
+                            ) : status === "in_progress" ? (
+                              <span className="flex items-center gap-1 text-xs text-sky-600 dark:text-sky-400">
+                                <Check className="size-3" aria-hidden /> In progress
                               </span>
                             ) : (
                               <span className="flex items-center gap-1 text-xs text-muted-foreground">

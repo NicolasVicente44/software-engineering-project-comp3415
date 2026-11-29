@@ -137,17 +137,28 @@ describe("recalculatePlan (us-05)", () => {
     expect(result.change.to).toBe(1);
   });
 
-  it("leaves the plan alone when an in-progress course is already planned", () => {
+  it("removes a planned course that is now in progress, like a completed one", () => {
     const result = recalculatePlan(plan, "COMP-2000", "in_progress", prereqs);
 
-    expect(result.terms).toBe(plan);
+    expect(result.terms).toEqual([
+      { term: 1, courses: ["COMP-1000", "COMP-1500"] },
+      { term: 2, courses: [] },
+      { term: 3, courses: ["COMP-3000"] },
+    ]);
     expect(result.change).toEqual({
       course: "COMP-2000",
       status: "in_progress",
       from: 2,
-      to: 2,
+      to: null,
       moved: [],
     });
+  });
+
+  it("does nothing when an in-progress course was not in the plan", () => {
+    const result = recalculatePlan(plan, "COMP-9999", "in_progress", prereqs);
+
+    expect(result.terms).toBe(plan);
+    expect(result.change.to).toBeNull();
   });
 
   it("matches course codes regardless of case and spacing", () => {

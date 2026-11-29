@@ -7,8 +7,10 @@ import {
   type PlanTerm,
 } from "@/lib/planner/generate-plan";
 import {
+  DONE_STATUSES,
   PLANNED_STATUSES,
   recalculatePlan,
+  trimTrailingEmptyTerms,
   type PlanChange,
 } from "@/lib/planner/recalculate-plan";
 
@@ -89,9 +91,29 @@ export function planInputs(courses: StudentCourse[]) {
   return {
     credits,
     prereqMap,
-    completed: codesWith(["completed"]),
-    // in-progress, failed and dropped courses still have to be taken (us-05)
+    // completed and in-progress courses satisfy prerequisites
+    done: codesWith(DONE_STATUSES),
+    // failed and dropped courses still have to be taken (us-05)
     toTake: codesWith(PLANNED_STATUSES),
+  };
+}
+
+// plans saved before in-progress courses left the plan may still list them
+function withoutInProgress(plan: SavedPlan | null, courses: StudentCourse[]): SavedPlan | null {
+  if (!plan) return null;
+  const inProgress = new Set(
+    courses
+      .filter((course) => course.status === "in_progress")
+      .map((course) => normalizeCourseCode(course.course_code)),
+  );
+  const keep = (code: string) => !inProgress.has(normalizeCourseCode(code));
+
+  return {
+    ...plan,
+    terms: trimTrailingEmptyTerms(
+      plan.terms.map((term) => ({ term: term.term, courses: term.courses.filter(keep) })),
+    ),
+    unschedulable: plan.unschedulable.filter(keep),
   };
 }
 
@@ -108,12 +130,13 @@ export async function loadPlanData(supabase: SupabaseClient, userId: string) {
     .eq("user_id", userId)
     .maybeSingle();
 
+  const studentCourses = (courses ?? []) as StudentCourse[];
   return {
-    courses: (courses ?? []) as StudentCourse[],
+    courses: studentCourses,
     coursesError,
     settingsError,
     creditLimit: Number(settings?.credit_limit ?? DEFAULT_CREDIT_LIMIT),
-    savedPlan: parseSavedPlan(settings?.saved_plan),
+    savedPlan: withoutInProgress(parseSavedPlan(settings?.saved_plan), studentCourses),
   };
 }
 
@@ -130,8 +153,8 @@ export async function generateAndSavePlan(supabase: SupabaseClient, userId: stri
     return { error: data.coursesError ?? data.settingsError };
   }
 
-  const { credits, prereqMap, completed, toTake } = planInputs(data.courses);
-  const result = generatePlan(completed, toTake, prereqMap, {
+  const { credits, prereqMap, done, toTake } = planInputs(data.courses);
+  const result = generatePlan(done, toTake, prereqMap, {
     creditLimit: data.creditLimit,
     credits,
   });

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
     generateAndSavePlan,
+    loadPlanData,
     parseSavedPlan,
     planInputs,
     recalculateSavedPlan,
@@ -70,7 +71,7 @@ describe("parseSavedPlan", () => {
 });
 
 describe("planInputs", () => {
-    it("plans in-progress, failed and dropped courses and counts completed ones as done (us-05)", () => {
+    it("plans failed and dropped courses and counts completed and in-progress ones as done (us-05)", () => {
         const inputs = planInputs([
             course("COMP-1000", "completed"),
             course("COMP-2000", "in_progress", ["COMP-1000"], 1),
@@ -78,17 +79,40 @@ describe("planInputs", () => {
             course("COMP-4000", "dropped"),
         ]);
 
-        expect(inputs.completed).toEqual(["COMP-1000"]);
-        expect(inputs.toTake).toEqual(["COMP-2000", "COMP-3000", "COMP-4000"]);
+        expect(inputs.done).toEqual(["COMP-1000", "COMP-2000"]);
+        expect(inputs.toTake).toEqual(["COMP-3000", "COMP-4000"]);
         expect(inputs.prereqMap["COMP-2000"]).toEqual(["COMP-1000"]);
         expect(inputs.credits["COMP-2000"]).toBe(1);
+    });
+});
+
+describe("loadPlanData", () => {
+    it("hides in-progress courses left in a plan saved before they were taken out", async () => {
+        const { client } = mockSupabase(
+            [course("COMP-1000", "in_progress"), course("COMP-2000", "dropped"), course("COMP-3000", "in_progress")],
+            {
+                credit_limit: 2.5,
+                saved_plan: {
+                    terms: [
+                        { term: 1, courses: ["COMP-1000", "COMP-2000"] },
+                        { term: 2, courses: ["COMP-3000"] },
+                    ],
+                    unschedulable: ["COMP-1000"],
+                },
+            }
+        );
+
+        const { savedPlan } = await loadPlanData(client, "user-1234");
+
+        expect(savedPlan?.terms).toEqual([{ term: 1, courses: ["COMP-2000"] }]);
+        expect(savedPlan?.unschedulable).toEqual([]);
     });
 });
 
 describe("generateAndSavePlan", () => {
     it("builds the plan from the student's courses and saves it", async () => {
         const { client, upsert } = mockSupabase(
-            [course("COMP-1000", "failed"), course("COMP-2000", "in_progress", ["COMP-1000"])],
+            [course("COMP-1000", "failed"), course("COMP-2000", "dropped", ["COMP-1000"])],
             { credit_limit: 2.5, saved_plan: null }
         );
 
@@ -108,6 +132,24 @@ describe("generateAndSavePlan", () => {
                 }),
             })
         );
+    });
+
+    it("leaves in-progress courses out and lets their dependents start in term 1", async () => {
+        const { client, upsert } = mockSupabase(
+            [
+                course("COMP-1000", "in_progress"),
+                course("COMP-2000", "dropped", ["COMP-1000"]),
+                course("COMP-3000", "failed", ["COMP-2000"]),
+            ],
+            { credit_limit: 2.5, saved_plan: null }
+        );
+
+        await generateAndSavePlan(client, "user-1234");
+
+        expect(upsert.mock.calls[0][0].saved_plan.terms).toEqual([
+            { term: 1, courses: ["COMP-2000"] },
+            { term: 2, courses: ["COMP-3000"] },
+        ]);
     });
 
     it("does not save when the courses cannot be loaded", async () => {
@@ -133,7 +175,7 @@ describe("recalculateSavedPlan (us-05)", () => {
 
     it("moves the failed course and its dependents, and saves the change", async () => {
         const { client, upsert } = mockSupabase(
-            [course("COMP-1000", "failed"), course("COMP-2000", "in_progress", ["COMP-1000"])],
+            [course("COMP-1000", "failed"), course("COMP-2000", "dropped", ["COMP-1000"])],
             { credit_limit: 2.5, saved_plan: saved }
         );
 
@@ -158,6 +200,21 @@ describe("recalculateSavedPlan (us-05)", () => {
                 }),
             })
         );
+    });
+
+    it("removes a planned course once it is in progress", async () => {
+        const { client, upsert } = mockSupabase(
+            [course("COMP-1000", "in_progress"), course("COMP-2000", "dropped", ["COMP-1000"])],
+            { credit_limit: 2.5, saved_plan: saved }
+        );
+
+        const change = await recalculateSavedPlan(client, "user-1234", "COMP-1000", "in_progress");
+
+        expect(change).toMatchObject({ course: "COMP-1000", status: "in_progress", to: null });
+        expect(upsert.mock.calls[0][0].saved_plan.terms).toEqual([
+            { term: 1, courses: [] },
+            { term: 2, courses: ["COMP-2000"] },
+        ]);
     });
 
     it("returns null and saves nothing when there is no saved plan", async () => {

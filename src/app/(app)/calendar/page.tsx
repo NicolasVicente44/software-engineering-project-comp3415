@@ -94,7 +94,7 @@ export default async function CalendarView() {
             {plan && plan.terms.length === 0 && plan.unschedulable.length === 0 && (
                 <Alert role="status">
                     <AlertDescription>
-                        No courses to show. Add courses as in progress, failed or dropped on the Courses page.
+                        No courses to show. Add courses as failed or dropped on the Courses page.
                     </AlertDescription>
                 </Alert>
             )}
