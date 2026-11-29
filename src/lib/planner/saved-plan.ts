@@ -1,4 +1,5 @@
 import type { createClient } from "@/lib/supabase/server";
+import type { ClassDay } from "@/types/course";
 import { normalizeCourseCode } from "@/lib/prerequisites/check";
 import {
   DEFAULT_CREDIT_LIMIT,
@@ -26,11 +27,15 @@ export type SavedPlan = {
 };
 
 export type StudentCourse = {
+  id?: string;
   course_name: string | null;
   course_code: string;
   credits: number | string | null;
   status: string;
   prerequisites: string[] | null;
+  class_days?: ClassDay[] | null;
+  class_start?: string | null;
+  class_end?: string | null;
 };
 
 const isStringArray = (value: unknown): value is string[] =>
@@ -94,7 +99,7 @@ export function planInputs(courses: StudentCourse[]) {
 export async function loadPlanData(supabase: SupabaseClient, userId: string) {
   const { data: courses, error: coursesError } = await supabase
     .from("student_courses")
-    .select("course_name, course_code, credits, status, prerequisites")
+    .select("id, course_name, course_code, credits, status, prerequisites, class_days, class_start, class_end")
     .eq("user_id", userId);
 
   const { data: settings, error: settingsError } = await supabase

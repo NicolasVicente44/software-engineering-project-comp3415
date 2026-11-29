@@ -2,8 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Download } from "lucide-react";
 import { TermDateRange } from "@/components/calendar/term-date-range";
+import { WeeklyView } from "@/components/calendar/weekly-view";
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
-import { getTermDates } from "@/lib/calendar/terms";
+import { getCurrentTerm, getTermDates } from "@/lib/calendar/terms";
 import { loadPlanData } from "@/lib/planner/saved-plan";
 import { normalizeCourseCode } from "@/lib/prerequisites/check";
 import { createClient } from "@/lib/supabase/server";
@@ -50,7 +51,7 @@ export default async function CalendarView() {
         <PageContainer>
             <PageHeader
                 title="My Calendar"
-                description="Your saved plan by term."
+                description="This term's classes and your saved plan by term."
                 actions={
                     terms.length > 0 && (
                         <a href="/calendar/export" download className={buttonVariants()}>
@@ -67,6 +68,13 @@ export default async function CalendarView() {
                         Unable to load your plan. Please try again.
                     </AlertDescription>
                 </Alert>
+            )}
+
+            {!loadFailed && (
+                <WeeklyView
+                    term={getCurrentTerm()}
+                    courses={courses.filter((course) => course.status === "in_progress")}
+                />
             )}
 
             {!loadFailed && !plan && (
@@ -101,7 +109,7 @@ export default async function CalendarView() {
 
             {terms.length > 0 && (
                 // vertical timeline, one stop per term
-                <ol className="relative flex flex-col gap-4 border-l pl-5 sm:pl-8">
+                <ol aria-label="Plan by term" className="relative flex flex-col gap-4 border-l pl-5 sm:pl-8">
                     {terms.map((term) => (
                         <li key={term.term} className="relative">
                             <span
