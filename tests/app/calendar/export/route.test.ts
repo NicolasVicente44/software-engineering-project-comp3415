@@ -159,3 +159,37 @@ describe("GET /calendar/export (us-10)", () => {
     expect(body).not.toContain("BEGIN:VEVENT");
   });
 });
+
+describe("GET /calendar/export weekly classes (issue #34)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 20, 12));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const times = { class_days: ["TUE"], class_start: "10:00:00", class_end: "11:30:00" };
+
+  it("adds this term's classes for in-progress courses with times only", async () => {
+    mockSupabase(
+      {
+        data: [
+          { ...course("COMP-2477"), ...times },
+          course("COMP-3415"),
+          { ...course("COMP-4411", "failed"), ...times },
+        ],
+        error: null,
+      },
+      savedPlan([{ term: 1, courses: ["COMP-2477"] }]),
+    );
+
+    const body = await (await GET()).text();
+
+    expect(body.match(/^RRULE:.*$/gm)).toHaveLength(1);
+    expect(body).toContain("RRULE:FREQ=WEEKLY;BYDAY=TU;UNTIL=20261208T235959\r\n");
+    expect(body).toContain("UID:comp-2477-class@gradpath\r\n");
+    expect(body).toContain("SUMMARY:Winter 2027 starts\r\n");
+  });
+});

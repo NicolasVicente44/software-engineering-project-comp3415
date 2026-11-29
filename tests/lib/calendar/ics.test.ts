@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildIcs, type CalendarTerm } from "@/lib/calendar/ics";
+import type { ClassDay } from "@/types/course";
 
 const NOW = new Date(Date.UTC(2026, 10, 16, 9, 5, 7));
 
@@ -128,5 +129,74 @@ describe("buildIcs", () => {
         "CALSCALE:GREGORIAN\r\n" +
         "END:VCALENDAR\r\n",
     );
+  });
+});
+
+describe("buildIcs weekly classes (issue #34)", () => {
+  // Sep 8, 2026 is a Tuesday
+  const TERM = { label: "Fall 2026", start: "2026-09-08", end: "2026-12-08", approximate: false };
+
+  const classCourse = (class_days: ClassDay[], course_code = "COMP-3415") => ({
+    course_code,
+    course_name: "Software Engineering",
+    class_days,
+    class_start: "10:00:00",
+    class_end: "11:30:00",
+  });
+
+  const build = (...courses: ReturnType<typeof classCourse>[]) =>
+    buildIcs([], NOW, { term: TERM, courses });
+
+  it("adds a weekly recurring event with local start and end times", () => {
+    expect(eventWith(build(classCourse(["TUE", "THU"])), "COMP-3415 class")).toEqual(
+      expect.arrayContaining([
+        "UID:comp-3415-class@gradpath",
+        "DTSTAMP:20261116T090507Z",
+        "DTSTART:20260908T100000",
+        "DTEND:20260908T113000",
+        "RRULE:FREQ=WEEKLY;BYDAY=TU,TH;UNTIL=20261208T235959",
+        "DESCRIPTION:Software Engineering · Fall 2026",
+      ]),
+    );
+  });
+
+  it("lists BYDAY in week order", () => {
+    expect(build(classCourse(["FRI", "MON", "WED"]))).toContain("BYDAY=MO,WE,FR;");
+  });
+
+  it.each([
+    [["MON"], "20260914"],
+    [["WED"], "20260909"],
+    [["MON", "FRI"], "20260911"],
+  ] as [ClassDay[], string][])("starts a %s class on its first day in the term", (days, date) => {
+    expect(build(classCourse(days))).toContain(`DTSTART:${date}T100000\r\n`);
+  });
+
+  it("repeats until the end of the given term", () => {
+    const ics = buildIcs([], NOW, {
+      term: { label: "Winter 2027", start: "2027-01-04", end: "2027-04-06", approximate: false },
+      courses: [classCourse(["MON"])],
+    });
+
+    expect(ics).toContain("DTSTART:20270104T100000\r\n");
+    expect(ics).toContain("UNTIL=20270406T235959\r\n");
+  });
+
+  it("keeps the term events and gives each class its own stable UID", () => {
+    const schedule = { term: TERM, courses: [classCourse(["MON"]), classCourse(["TUE"], "COMP-2477")] };
+    const ics = buildIcs([WINTER], NOW, schedule);
+    const uids = ics.match(/^UID:.*$/gm)!;
+
+    // 2 term dates + 2 planned courses + 2 classes
+    expect(uids).toHaveLength(6);
+    expect(new Set(uids).size).toBe(6);
+    expect(uids).toEqual(expect.arrayContaining(["UID:comp-3415@gradpath", "UID:comp-3415-class@gradpath"]));
+    expect(buildIcs([WINTER], new Date(), schedule).match(/^UID:.*$/gm)).toEqual(uids);
+    expect(ics.replace(/\r\n/g, "")).not.toMatch(/[\r\n]/);
+  });
+
+  it("adds no recurring events without class courses", () => {
+    expect(build()).not.toContain("RRULE");
+    expect(buildIcs([WINTER], NOW)).not.toContain("RRULE");
   });
 });

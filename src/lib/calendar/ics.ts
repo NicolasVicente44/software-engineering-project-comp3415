@@ -1,18 +1,30 @@
-import type { TermDates } from "@/lib/calendar/terms";
+import type { Term, TermDates } from "@/lib/calendar/terms";
+import { CLASS_DAYS, toHourMinute, type Scheduled } from "@/lib/courses/class-times";
+import { normalizeCourseCode } from "@/lib/prerequisites/check";
 
 export type CalendarTerm = TermDates & { courses: string[] };
 
-const pad = (n: number) => String(n).padStart(2, "0");
+// the current term and its courses that have class times (issue #34)
+export type ClassSchedule = {
+  term: Term;
+  courses: Scheduled<{ course_code: string; course_name: string | null }>[];
+};
 
 // "2027-01-05" -> "20270105" (us-10)
 const toIcsDate = (date: string) => date.replaceAll("-", "");
 
-// all-day DTEND is exclusive, so it is the day after the last day (us-10)
-const dayAfter = (date: string) => {
+// a YYYY-MM-DD date moved forward, in utc so the day never shifts
+const addDays = (date: string, days: number) => {
   const [year, month, day] = date.split("-").map(Number);
-  const next = new Date(Date.UTC(year, month - 1, day + 1));
-  return `${next.getUTCFullYear()}${pad(next.getUTCMonth() + 1)}${pad(next.getUTCDate())}`;
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
 };
+
+// all-day DTEND is exclusive, so it is the day after the last day (us-10)
+const dayAfter = (date: string) => toIcsDate(addDays(date, 1));
+
+// local time with no zone: "2026-09-08", "10:00:00" -> "20260908T100000"
+const toIcsDateTime = (date: string, time: string) =>
+  `${toIcsDate(date)}T${toHourMinute(time).replace(":", "")}00`;
 
 // UTC timestamp as YYYYMMDDTHHMMSSZ (us-10)
 const toIcsTimestamp = (now: Date) =>
@@ -48,8 +60,44 @@ const eventLines = (event: AllDayEvent, stamp: string) => [
   "END:VEVENT",
 ];
 
+// one weekly event per course, until the term ends (issue #34)
+function classLines({ term, courses }: ClassSchedule, stamp: string) {
+  return courses.flatMap((course) => {
+    // CLASS_DAYS runs Monday to Friday, which getUTCDay numbers 1 to 5
+    const days = CLASS_DAYS.map((day, i) => ({ ...day, weekday: i + 1 })).filter((day) =>
+      course.class_days.includes(day.value),
+    );
+    if (days.length === 0) return [];
+
+    // DTSTART has to be the first day the class actually meets
+    let first = term.start;
+    while (!days.some((day) => day.weekday === new Date(first).getUTCDay())) {
+      first = addDays(first, 1);
+    }
+
+    const code = normalizeCourseCode(course.course_code);
+    const description = [course.course_name, term.label].filter(Boolean).join(" · ");
+
+    return [
+      "BEGIN:VEVENT",
+      `UID:${toUidPart(code)}-class@gradpath`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART:${toIcsDateTime(first, course.class_start)}`,
+      `DTEND:${toIcsDateTime(first, course.class_end)}`,
+      `RRULE:FREQ=WEEKLY;BYDAY=${days.map((day) => day.ics).join(",")};UNTIL=${toIcsDate(term.end)}T235959`,
+      `SUMMARY:${escapeText(`${code} class`)}`,
+      `DESCRIPTION:${escapeText(description)}`,
+      "END:VEVENT",
+    ];
+  });
+}
+
 // the planned terms and courses as an .ics calendar file (us-10)
-export function buildIcs(terms: CalendarTerm[], now: Date = new Date()): string {
+export function buildIcs(
+  terms: CalendarTerm[],
+  now: Date = new Date(),
+  schedule?: ClassSchedule,
+): string {
   const stamp = toIcsTimestamp(now);
   const events: AllDayEvent[] = [];
 
@@ -78,6 +126,7 @@ export function buildIcs(terms: CalendarTerm[], now: Date = new Date()): string 
     "PRODID:-//GradPath//Plan Export//EN",
     "CALSCALE:GREGORIAN",
     ...events.flatMap((event) => eventLines(event, stamp)),
+    ...(schedule ? classLines(schedule, stamp) : []),
     "END:VCALENDAR",
   ];
 
