@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { CourseForm } from "@/components/courses/course-form";
 import userEvent from "@testing-library/user-event";
 import { CourseActionState } from "@/lib/courses/actions";
+import type { ClassDay } from "@/types/course";
 
 
 describe("CourseForm", () => {
@@ -152,23 +153,66 @@ describe("CourseForm class times (issue #34)", () => {
         expect(submittedData.get("class_end")).toBe("14:30");
     });
 
-    it("submits the days shown as ticked after an error", async () => {
+    it("keeps the ticked days and times after an error", async () => {
         const action = vi.fn(async (previousState: CourseActionState, formData: FormData) => ({
-            error: `days: ${formData.getAll("class_days").join(",")}`,
+            error: `Attempt ${action.mock.calls.length}: end time must be after the start time.`,
+            values: {
+                class_days: formData.getAll("class_days") as ClassDay[],
+                class_start: String(formData.get("class_start")),
+                class_end: String(formData.get("class_end")),
+            },
         }));
         render(<CourseForm action={action} />);
-        const submit = screen.getByRole("button", { name: "Add Course" });
+        const submit = () => userEvent.click(screen.getByRole("button", { name: "Add Course" }));
 
         await userEvent.click(screen.getByRole("checkbox", { name: "Mon" }));
-        await userEvent.click(submit);
-        expect(await screen.findByText("days: MON")).toBeInTheDocument();
+        await userEvent.click(screen.getByRole("checkbox", { name: "Wed" }));
+        await userEvent.type(screen.getByLabelText("Start Time"), "14:00");
+        await userEvent.type(screen.getByLabelText("End Time"), "13:00");
+        await submit();
+        expect(await screen.findByText(/Attempt 1/)).toBeInTheDocument();
 
-        // the form resets after a submit, so the tick has to go with it
+        expect(screen.getByRole("checkbox", { name: "Mon" })).toBeChecked();
+        expect(screen.getByRole("checkbox", { name: "Wed" })).toBeChecked();
+        expect(screen.getByRole("checkbox", { name: "Tue" })).not.toBeChecked();
+        expect(screen.getByLabelText("Start Time")).toHaveValue("14:00");
+        expect(screen.getByLabelText("End Time")).toHaveValue("13:00");
+
+        // same values again, then a changed tick: what is shown is what gets sent
+        await submit();
+        expect(await screen.findByText(/Attempt 2/)).toBeInTheDocument();
+        let submitted = action.mock.calls.at(-1)![1];
+        expect(submitted.getAll("class_days")).toEqual(["MON", "WED"]);
+        expect(submitted.get("class_start")).toBe("14:00");
+        expect(submitted.get("class_end")).toBe("13:00");
+
+        await userEvent.click(screen.getByRole("checkbox", { name: "Mon" }));
+        await submit();
+        expect(await screen.findByText(/Attempt 3/)).toBeInTheDocument();
+        submitted = action.mock.calls.at(-1)![1];
+        expect(submitted.getAll("class_days")).toEqual(["WED"]);
         expect(screen.getByRole("checkbox", { name: "Mon" })).not.toBeChecked();
+        expect(screen.getByRole("checkbox", { name: "Wed" })).toBeChecked();
+    });
 
-        await userEvent.click(screen.getByRole("checkbox", { name: "Mon" }));
-        await userEvent.click(submit);
-        expect(action.mock.calls.at(-1)![1].getAll("class_days")).toEqual(["MON"]);
+    it("keeps the saved days when editing and an error has no class times", async () => {
+        const action = vi.fn(async () => ({ error: "Course not found." }));
+        render(<CourseForm action={action} course={{
+            id: "course-123",
+            course_name: "Software Engineering",
+            course_code: "COMP-3415",
+            credits: 0.5,
+            status: "in_progress",
+            class_days: ["TUE"],
+            class_start: "10:00:00",
+            class_end: "11:30:00",
+        }} />);
+
+        await userEvent.click(screen.getByRole("button", { name: "Update Course" }));
+        expect(await screen.findByRole("alert")).toBeInTheDocument();
+
+        expect(screen.getByRole("checkbox", { name: "Tue" })).toBeChecked();
+        expect(screen.getByLabelText("Start Time")).toHaveValue("10:00");
     });
 
     it("shows a class time error like the other form errors", async () => {

@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { recalculateSavedPlan } from "@/lib/planner/saved-plan";
 import { CLASS_DAYS } from "@/lib/courses/class-times";
+import type { ClassDay } from "@/types/course";
 import { checkPrerequisites, normalizeCourseCode, findDependentCourses, findMissingPrerequisitesInCourseList, looksForCircularPrerequisite} from "@/lib/prerequisites/check";
 
 export type CourseActionState = {
@@ -14,6 +15,9 @@ export type CourseActionState = {
         credits?: string;
         status?: "completed" | "in_progress" | "dropped" | "failed";
         prerequisites?: string;
+        class_days?: ClassDay[];
+        class_start?: string;
+        class_end?: string;
     };
 };
 
@@ -26,13 +30,17 @@ function parsePrerequisites(value: string): string[] {
 
 const timeRegex = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-// class times are optional, but one time needs both times and a day (issue #34)
-function parseClassTimes(formData: FormData) {
+function readClassTimes(formData: FormData) {
     const selected = formData.getAll("class_days");
-    const days = CLASS_DAYS.map(day => day.value).filter(day => selected.includes(day));
-    const start = String(formData.get("class_start") ?? "").trim();
-    const end = String(formData.get("class_end") ?? "").trim();
+    return {
+        class_days: CLASS_DAYS.map(day => day.value).filter(day => selected.includes(day)),
+        class_start: String(formData.get("class_start") ?? "").trim(),
+        class_end: String(formData.get("class_end") ?? "").trim(),
+    };
+}
 
+// class times are optional, but one time needs both times and a day (issue #34)
+function parseClassTimes({ class_days: days = [], class_start: start = "", class_end: end = "" }: NonNullable<CourseActionState["values"]>) {
     if (start || end) {
         if (!start || !end || days.length === 0) {
             return { error: "Class times need a start time, an end time, and at least one day." };
@@ -124,6 +132,7 @@ export async function createCourse(_previousState: CourseActionState, formData: 
             status === "failed"
                 ? status
                 : undefined,
+        ...readClassTimes(formData),
     };
 
     // validation of form data
@@ -202,9 +211,9 @@ export async function createCourse(_previousState: CourseActionState, formData: 
         };
     }
 
-    const { classTimes, error: classTimesError } = parseClassTimes(formData);
+    const { classTimes, error: classTimesError } = parseClassTimes(values);
     if (!classTimes) {
-        return { error: classTimesError };
+        return { error: classTimesError, values };
     }
 
     // block in-progress course if prerequisites are missing (us-03)
@@ -279,6 +288,7 @@ export async function updateCourse(_previousState: CourseActionState,formData: F
             status === "in_progress" ||
             status === "dropped" ||
             status === "failed" ? status : undefined,
+        ...readClassTimes(formData),
     };
 
     // validation of form data
@@ -430,9 +440,9 @@ export async function updateCourse(_previousState: CourseActionState,formData: F
         };
     }
 
-    const { classTimes, error: classTimesError } = parseClassTimes(formData);
+    const { classTimes, error: classTimesError } = parseClassTimes(values);
     if (!classTimes) {
-        return { error: classTimesError };
+        return { error: classTimesError, values };
     }
 
     // only run prereq validation when course is in progress
@@ -471,7 +481,7 @@ export async function updateCourse(_previousState: CourseActionState,formData: F
         // if there is at least one dependent course
         if(changedCourses.length > 0) {
             return {
-                error: `You cannot change the status of ${oldCourseCode} as it is required by the following course(s): ${changedCourses.map(course => course.course_code).join(", ")}`
+                error: `You cannot change the status of ${oldCourseCode} as it is required by the following course(s): ${changedCourses.map(course => course.course_code).join(", ")}`, values,
             };
         }
     }

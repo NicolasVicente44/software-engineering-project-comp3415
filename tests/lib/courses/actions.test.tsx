@@ -37,6 +37,9 @@ const expectedValues = (formData: FormData) => {
             status === "failed"
                 ? status
                 : undefined,
+        class_days: formData.getAll("class_days"),
+        class_start: formData.get("class_start") as string ?? "",
+        class_end: formData.get("class_end") as string ?? "",
     };
 };
 
@@ -1316,7 +1319,7 @@ describe("updateCourse", () => {
         const result = await updateCourse({}, formData);
 
         expect(result).toEqual({
-            error: "You cannot change the status of COMP-1000 as it is required by the following course(s): COMP-2000"
+            error: "You cannot change the status of COMP-1000 as it is required by the following course(s): COMP-2000", values: expectedValues(formData)
         });
 
         expect(update).not.toHaveBeenCalled();
@@ -2031,8 +2034,14 @@ describe("class times validation (issue #34)", () => {
     it.each(invalid)("rejects %s when adding or updating", async (_, days, start, end, error) => {
         const { insert, update } = mockDatabase();
 
-        expect(await createCourse({}, courseForm(days, start, end))).toEqual({ error });
-        expect(await updateCourse({}, courseForm(days, start, end))).toEqual({ error });
+        const kept = expect.objectContaining({
+            class_days: days.filter(day => day !== "SAT"),
+            class_start: start,
+            class_end: end
+        });
+
+        expect(await createCourse({}, courseForm(days, start, end))).toEqual({ error, values: kept });
+        expect(await updateCourse({}, courseForm(days, start, end))).toEqual({ error, values: kept });
         expect(insert).not.toHaveBeenCalled();
         expect(update).not.toHaveBeenCalled();
     });

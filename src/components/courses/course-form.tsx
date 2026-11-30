@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import type { CourseActionState } from "@/lib/courses/actions";
 
 import { CLASS_DAYS, toHourMinute } from "@/lib/courses/class-times";
@@ -50,13 +50,7 @@ export function CourseForm({ action, course  }: CourseFormProps) {
     const initialState: CourseActionState = {};
     const [state, formAction, pending] = useActionState(action, initialState);
     const isEditing = !!course;
-    // a submit resets the form but not the ticks on screen, so remount the checkboxes
-    const [lastState, setLastState] = useState(state);
-    const [results, setResults] = useState(0);
-    if (state !== lastState) {
-        setLastState(state);
-        setResults(results + 1);
-    }
+    const classDays = state.values?.class_days ?? course?.class_days;
     return (
         <form key={state.error ? JSON.stringify(state.values) : "initial"} action={formAction} noValidate className="grid gap-4 md:grid-cols-2">
             {course && (<input type="hidden" name="id" value={course.id} />)}
@@ -102,10 +96,10 @@ export function CourseForm({ action, course  }: CourseFormProps) {
             <fieldset className="md:col-span-2">
                 <legend className="mb-2 text-sm font-medium">Class Times (optional)</legend>
                 <div className="flex flex-col gap-3">
-                    <div key={results} className="flex flex-wrap gap-4">
+                    <div className="flex flex-wrap gap-4">
                         {CLASS_DAYS.map((day) => (
                             <Label key={day.value} className="font-normal">
-                                <Checkbox name="class_days" value={day.value} defaultChecked={course?.class_days?.includes(day.value) ?? false}/>
+                                <Checkbox name="class_days" value={day.value} defaultChecked={classDays?.includes(day.value) ?? false}/>
                                 {day.label}
                             </Label>
                         ))}
@@ -113,11 +107,11 @@ export function CourseForm({ action, course  }: CourseFormProps) {
                     <div className="grid gap-4 md:grid-cols-2">
                         <div className="flex flex-col gap-2">
                             <Label htmlFor="class_start">Start Time</Label>
-                            <Input id="class_start" name="class_start" type="time" defaultValue={toHourMinute(course?.class_start ?? "")}/>
+                            <Input id="class_start" name="class_start" type="time" defaultValue={state.values?.class_start ?? toHourMinute(course?.class_start ?? "")}/>
                         </div>
                         <div className="flex flex-col gap-2">
                             <Label htmlFor="class_end">End Time</Label>
-                            <Input id="class_end" name="class_end" type="time" defaultValue={toHourMinute(course?.class_end ?? "")}/>
+                            <Input id="class_end" name="class_end" type="time" defaultValue={state.values?.class_end ?? toHourMinute(course?.class_end ?? "")}/>
                         </div>
                     </div>
                     <p className="text-xs text-muted-foreground">Shown on your calendar while the course is in progress.</p>
