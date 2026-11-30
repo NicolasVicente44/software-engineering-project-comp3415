@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import ProfilePage from "@/app/profile/page";
+import ProfilePage from "@/app/(app)/profile/page";
 
 const { createClient, redirect } = vi.hoisted(() => ({
     createClient: vi.fn(),
@@ -15,11 +15,6 @@ vi.mock("@/lib/supabase/server", () => ({
 
 vi.mock("next/navigation", () => ({
     redirect,
-}));
-
-// the navbar has its own server action; it is not under test here
-vi.mock("@/components/navbar", () => ({
-    Navbar: () => <nav />,
 }));
 
 const mockSupabase = (

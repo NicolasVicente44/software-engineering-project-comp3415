@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
-import CalendarView from "@/app/calendar/page";
+import CalendarView from "@/app/(app)/calendar/page";
 
 const { createClient, redirect } = vi.hoisted(() => ({
     createClient: vi.fn(),

@@ -8,7 +8,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient,
 }));
 
-import { GET } from "@/app/calendar/export/route";
+import { GET } from "@/app/(app)/calendar/export/route";
 
 const mockSupabase = (
   courses: { data: unknown; error: unknown },

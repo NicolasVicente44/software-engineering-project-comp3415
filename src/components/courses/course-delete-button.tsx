@@ -1,5 +1,6 @@
 "use client";
 
+import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getAnyDependentCourses } from "@/lib/courses/actions"
 import { startTransition } from "react";
@@ -13,7 +14,7 @@ type CourseDeleteButtonProps = {
 
 export function CourseDeleteButton({courseId,courseName,formAction,pending}: CourseDeleteButtonProps) {
     return (
-        <div className="flex flex-col items-end gap-2">
+        <div className="flex items-center">
             <form
                 action={formAction}
                 onSubmit={async (event) => {
@@ -44,8 +45,9 @@ export function CourseDeleteButton({courseId,courseName,formAction,pending}: Cou
                         formAction(formData);
                     })
                 }}>
-                <Button type="submit" variant="destructive" className="rounded-xl" disabled={pending}>
-                    {pending ? "Deleting..." : "Delete Course"}
+                <Button type="submit" variant="ghost" size="sm" aria-label="Delete Course" className="text-destructive hover:bg-destructive/10 hover:text-destructive" disabled={pending}>
+                    <Trash2 data-icon="inline-start" aria-hidden />
+                    {pending ? "Deleting..." : "Delete"}
                 </Button>
             </form>
         </div>

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import DashboardPage from "@/app/dashboard/page";
+import DashboardPage from "@/app/(app)/dashboard/page";
 
 const { createClient, redirect } = vi.hoisted(() => ({
     createClient: vi.fn(),
@@ -15,10 +15,6 @@ vi.mock("@/lib/supabase/server", () => ({
 
 vi.mock("next/navigation", () => ({
     redirect,
-}));
-
-vi.mock("@/components/navbar", () => ({
-    Navbar: () => <nav />,
 }));
 
 const mockSupabase = (

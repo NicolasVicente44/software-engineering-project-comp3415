@@ -44,7 +44,7 @@ export function CourseForm({ action, course  }: CourseFormProps) {
     const [state, formAction, pending] = useActionState(action, initialState);
     const isEditing = !!course;
     return (
-        <form key={state.error ? JSON.stringify(state.values) : "initial"} action={formAction} noValidate className="flex flex-col gap-4">
+        <form key={state.error ? JSON.stringify(state.values) : "initial"} action={formAction} noValidate className="grid gap-4 md:grid-cols-2">
             {course && (<input type="hidden" name="id" value={course.id} />)}
 
             <div className="flex flex-col gap-2">
@@ -57,7 +57,7 @@ export function CourseForm({ action, course  }: CourseFormProps) {
                 <Input id="course_code" name="course_code" type="text" required placeholder="COMP-3415" defaultValue={state.values?.course_code ?? course?.course_code ?? ""}/>
             </div>
 
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 md:col-span-2">
                 <Label htmlFor="prerequisites">Prerequisites</Label>
                 <Input id="prerequisites" name="prerequisites" type="text" placeholder="COMP-2415, COMP-1434" defaultValue={state.values?.prerequisites ?? course?.prerequisites?.join(", ") ?? ""}/>
                 <p className="text-xs text-muted-foreground">Please separate course codes with commas. Leave blank if the current course has no prerequisites.</p>
@@ -85,7 +85,7 @@ export function CourseForm({ action, course  }: CourseFormProps) {
                 </Select>
             </div>
 
-            <Button type="submit" disabled={pending} className="w-1/2"> 
+            <Button type="submit" disabled={pending} className="w-full md:col-span-2 md:w-auto md:justify-self-start md:px-6"> 
                 {pending
                     ? isEditing
                         ? "Updating course..."
@@ -97,7 +97,7 @@ export function CourseForm({ action, course  }: CourseFormProps) {
             </Button>
 
             {state.error && ( // shows error state
-                <Alert variant="destructive">
+                <Alert variant="destructive" className="md:col-span-2">
                     <AlertDescription>{state.error}</AlertDescription>
                 </Alert>
             )}
