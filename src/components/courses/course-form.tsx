@@ -58,31 +58,33 @@ export function CourseForm({ action, course  }: CourseFormProps) {
         setResults(results + 1);
     }
     return (
-        <form action={formAction} noValidate className="grid gap-4 md:grid-cols-2">
+        <form key={state.error ? JSON.stringify(state.values) : "initial"} action={formAction} noValidate className="grid gap-4 md:grid-cols-2">
             {course && (<input type="hidden" name="id" value={course.id} />)}
 
             <div className="flex flex-col gap-2">
                 <Label htmlFor="course_name">Course Name</Label>
-                <Input id="course_name" name="course_name" type="text" required placeholder="Software Engineering" defaultValue={course?.course_name ?? ""}/>
+                <Input id="course_name" name="course_name" type="text" required placeholder="Software Engineering" defaultValue={state.values?.course_name ?? course?.course_name ?? ""}/>
             </div>
+            
             <div className="flex flex-col gap-2">
                 <Label htmlFor="course_code">Course Code</Label>
-                <Input id="course_code" name="course_code" type="text" required placeholder="COMP-3415" defaultValue={course?.course_code ?? ""}/>
+                <Input id="course_code" name="course_code" type="text" required placeholder="COMP-3415" defaultValue={state.values?.course_code ?? course?.course_code ?? ""}/>
             </div>
 
             <div className="flex flex-col gap-2 md:col-span-2">
                 <Label htmlFor="prerequisites">Prerequisites</Label>
-                <Input id="prerequisites" name="prerequisites" type="text" placeholder="COMP-2415, COMP-1434" defaultValue={course?.prerequisites?.join(", ") ?? ""}/>
+                <Input id="prerequisites" name="prerequisites" type="text" placeholder="COMP-2415, COMP-1434" defaultValue={state.values?.prerequisites ?? course?.prerequisites?.join(", ") ?? ""}/>
                 <p className="text-xs text-muted-foreground">Please separate course codes with commas. Leave blank if the current course has no prerequisites.</p>
             </div>
 
             <div className="flex flex-col gap-2">
                 <Label htmlFor="credits">Credits</Label>
-                <Input id="credits" name="credits" type="number" required placeholder="0.5" min="0" step="0.01" defaultValue={course?.credits ?? ""}/>
+                <Input id="credits" name="credits" type="number" required placeholder="0.5" min="0" step="0.01" defaultValue={state.values?.credits ?? course?.credits?.toString() ?? ""}/>
             </div>
+            
             <div className="flex flex-col gap-2">
                 <Label htmlFor="status">Status</Label>
-                <Select name="status" required defaultValue={course?.status} items={statusItems}>
+                <Select name="status" required defaultValue={state.values?.status ?? course?.status} items={statusItems}>
                     <SelectTrigger id="status" className="w-full">
                         <SelectValue placeholder="Choose a status"/>
                     </SelectTrigger>
