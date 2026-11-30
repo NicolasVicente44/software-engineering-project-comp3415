@@ -27,8 +27,10 @@ export type RecalculateResult = {
   unschedulable: string[];
 };
 
-// statuses for courses the student still has to take (us-04, us-05)
-export const PLANNED_STATUSES = ["in_progress", "failed", "dropped"];
+// statuses for courses the student still has to take (us-04, us-05); in-progress
+// courses finish this term, so they count as done
+export const PLANNED_STATUSES = ["failed", "dropped"];
+export const DONE_STATUSES = ["completed", "in_progress"];
 
 // small tolerance so 0.1 + 0.2 style sums still fit exactly at the limit
 const EPSILON = 1e-9;
@@ -37,10 +39,9 @@ const byCode = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 // update a saved plan after one course's status changes, moving as little as
 // possible (us-05):
-// - completed: the course is removed from the plan
+// - completed or in progress: the course is removed from the plan
 // - failed or dropped: the course moves to a later term than before, and every
 //   course that depends on it (directly or through another course) moves after it
-// - in progress: a course not in the plan yet is added after its prerequisites
 // no course ever moves earlier, and no term goes over the credit limit
 export function recalculatePlan(
   savedTerms: PlanTerm[],
@@ -66,7 +67,7 @@ export function recalculatePlan(
     unschedulable: [],
   });
 
-  if (status === "completed") {
+  if (DONE_STATUSES.includes(status)) {
     if (from === null) return unchanged();
     const terms = trimTrailingEmptyTerms(
       savedTerms.map((term) => ({
@@ -78,9 +79,6 @@ export function recalculatePlan(
   }
 
   if (!PLANNED_STATUSES.includes(status)) return unchanged();
-
-  // an in-progress course already in the plan stays where it is
-  if (status === "in_progress" && from !== null) return unchanged();
 
   const prereqMap: Record<string, string[]> = {};
   for (const [key, prereqs] of Object.entries(rawPrereqMap)) {
@@ -160,7 +158,7 @@ export function recalculatePlan(
 
 // empty terms in the middle stay (a gap left by a moved course), but empty
 // terms at the end of the plan are dropped
-function trimTrailingEmptyTerms(terms: PlanTerm[]): PlanTerm[] {
+export function trimTrailingEmptyTerms(terms: PlanTerm[]): PlanTerm[] {
   const result = [...terms];
   while (result.length > 0 && result[result.length - 1].courses.length === 0) {
     result.pop();

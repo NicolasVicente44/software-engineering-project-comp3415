@@ -37,8 +37,8 @@ function describeChange(change: PlanChange): { title: string; details?: string }
     const status = STATUS_WORDS[change.status] ?? change.status;
     let title: string;
 
-    if (change.status === "completed") {
-        title = `${change.course} is completed and was removed from your plan.`;
+    if (change.status === "completed" || change.status === "in_progress") {
+        title = `${change.course} is ${status} and was removed from your plan.`;
     } else if (change.to === null) {
         title = `${change.course} was marked ${status} but could not be placed. Check for circular prerequisites.`;
     } else if (change.from === null) {
@@ -159,7 +159,7 @@ export default async function PlanView({
                     title="My Academic Plan"
                     description={
                         <>
-                            Your in-progress, failed and dropped courses, placed after their
+                            Your failed and dropped courses, placed after their
                             prerequisites and kept within your credit limit. It updates when
                             you change a course&apos;s status.
                         </>
@@ -232,7 +232,7 @@ export default async function PlanView({
                             <CardTitle>You don&apos;t have a plan yet</CardTitle>
                             <CardDescription>
                                 Generate a plan from your courses. It is saved, and it updates
-                                when you mark a course as completed, failed or dropped.
+                                when you mark a course as completed, in progress, failed or dropped.
                             </CardDescription>
                         </CardHeader>
                         <CardContent>{generateButton}</CardContent>
@@ -242,7 +242,7 @@ export default async function PlanView({
                 {!loadFailed && savedPlan && savedPlan.terms.length === 0 && savedPlan.unschedulable.length === 0 && (
                     <Alert role="status">
                         <AlertDescription>
-                            No courses to plan. Add courses as in progress, failed or dropped on the Courses page.
+                            No courses to plan. Add courses as failed or dropped on the Courses page.
                         </AlertDescription>
                     </Alert>
                 )}

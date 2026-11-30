@@ -3,6 +3,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { recalculateSavedPlan } from "@/lib/planner/saved-plan";
+import { CLASS_DAYS } from "@/lib/courses/class-times";
+import type { ClassDay } from "@/types/course";
 import { checkPrerequisites, normalizeCourseCode, findDependentCourses, findMissingPrerequisitesInCourseList, looksForCircularPrerequisite} from "@/lib/prerequisites/check";
 
 export type CourseActionState = {
@@ -13,6 +15,9 @@ export type CourseActionState = {
         credits?: string;
         status?: "completed" | "in_progress" | "dropped" | "failed";
         prerequisites?: string;
+        class_days?: ClassDay[];
+        class_start?: string;
+        class_end?: string;
     };
 };
 
@@ -21,6 +26,40 @@ const prerequisiteRegex = /^[A-Za-z]{4}-\d{4}(\s*,\s*[A-Za-z]{4}-\d{4})*$/;
 
 function parsePrerequisites(value: string): string[] {
     return value.split(",").map(code => normalizeCourseCode(code)).filter(code => code !== "");
+}
+
+const timeRegex = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function readClassTimes(formData: FormData) {
+    const selected = formData.getAll("class_days");
+    return {
+        class_days: CLASS_DAYS.map(day => day.value).filter(day => selected.includes(day)),
+        class_start: String(formData.get("class_start") ?? "").trim(),
+        class_end: String(formData.get("class_end") ?? "").trim(),
+    };
+}
+
+// class times are optional, but one time needs both times and a day (issue #34)
+function parseClassTimes({ class_days: days = [], class_start: start = "", class_end: end = "" }: NonNullable<CourseActionState["values"]>) {
+    if (start || end) {
+        if (!start || !end || days.length === 0) {
+            return { error: "Class times need a start time, an end time, and at least one day." };
+        }
+        if (!timeRegex.test(start) || !timeRegex.test(end)) {
+            return { error: "Class times must be in the format HH:MM." };
+        }
+        if (end <= start) {
+            return { error: "Class end time must be after the start time." };
+        }
+    }
+
+    return {
+        classTimes: {
+            class_days: days.length > 0 ? days : null,
+            class_start: start || null,
+            class_end: end || null
+        }
+    };
 }
 
 // fetches the students courses with their prereqs to be used in later functions
@@ -93,6 +132,7 @@ export async function createCourse(_previousState: CourseActionState, formData: 
             status === "failed"
                 ? status
                 : undefined,
+        ...readClassTimes(formData),
     };
 
     // validation of form data
@@ -171,6 +211,11 @@ export async function createCourse(_previousState: CourseActionState, formData: 
         };
     }
 
+    const { classTimes, error: classTimesError } = parseClassTimes(values);
+    if (!classTimes) {
+        return { error: classTimesError, values };
+    }
+
     // block in-progress course if prerequisites are missing (us-03)
     if (status === "in_progress") {
         const { data: studentCourses, error: queryError } = await supabase
@@ -200,7 +245,8 @@ export async function createCourse(_previousState: CourseActionState, formData: 
             course_code: courseCode.trim(),
             credits: creditsAsNumber,
             status: status,
-            prerequisites: prerequisites
+            prerequisites: prerequisites,
+            ...classTimes
         }
     )
 
@@ -242,6 +288,7 @@ export async function updateCourse(_previousState: CourseActionState,formData: F
             status === "in_progress" ||
             status === "dropped" ||
             status === "failed" ? status : undefined,
+        ...readClassTimes(formData),
     };
 
     // validation of form data
@@ -393,6 +440,11 @@ export async function updateCourse(_previousState: CourseActionState,formData: F
         };
     }
 
+    const { classTimes, error: classTimesError } = parseClassTimes(values);
+    if (!classTimes) {
+        return { error: classTimesError, values };
+    }
+
     // only run prereq validation when course is in progress
     if (status === "in_progress") {
         const { data: studentCourses, error: queryError } = await supabase
@@ -429,7 +481,7 @@ export async function updateCourse(_previousState: CourseActionState,formData: F
         // if there is at least one dependent course
         if(changedCourses.length > 0) {
             return {
-                error: `You cannot change the status of ${oldCourseCode} as it is required by the following course(s): ${changedCourses.map(course => course.course_code).join(", ")}`
+                error: `You cannot change the status of ${oldCourseCode} as it is required by the following course(s): ${changedCourses.map(course => course.course_code).join(", ")}`, values,
             };
         }
     }
@@ -442,7 +494,8 @@ export async function updateCourse(_previousState: CourseActionState,formData: F
             course_code: courseCode.trim(),
             credits: creditsAsNumber,
             status: status,
-            prerequisites: prerequisites
+            prerequisites: prerequisites,
+            ...classTimes
         })
         .eq("id", courseId)
         .eq("user_id", user.id)

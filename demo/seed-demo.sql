@@ -2,31 +2,34 @@
 --
 -- 1. Sign up a demo account in the app (e.g. gradpath.demo@<your-domain>).
 -- 2. Put that email on the line marked EMAIL below.
--- 3. Run this whole file in the Supabase SQL editor.
--- 4. Log in, open My Plan and click "Generate Plan" so a saved plan exists.
+-- 3. Make sure supabase/migrations/20261129000000_add_class_times.sql has run.
+-- 4. Run this whole file in the Supabase SQL editor.
+-- 5. Log in, open My Plan and click "Generate Plan" so a saved plan exists.
 --
 -- Running it again RESETS the demo account: it deletes that one account's
 -- courses, profile, settings and saved plan, then re-inserts the data below.
 -- No other account is touched. Every row here could also be entered through
 -- the app's own forms.
 --
--- What the generated plan looks like (credit limit 2.5, 0.5 credits each):
---   Term 1: COMP-2477, COMP-3411, COMP-3413 (retake), COMP-3473, MATH-2281
---   Term 2: COMP-3415, PHIL-1100
---   Term 3: COMP-4411
+-- What the generated plan looks like (credit limit 2.5, 0.5 credits each).
+-- In-progress courses finish this term, so they are not planned:
+--   Term 1: COMP-3413 (retake), COMP-3415, PHIL-1100
+--   Term 2: COMP-4411
 --
 -- Demo script ideas:
---   US-05 AC1  mark COMP-2477 Software Development as failed: it moves to
---              term 2, COMP-3415 moves to term 3 and COMP-4411 to term 4
---   US-05 AC2  mark MATH-2281 Probability as completed: it leaves the plan
---   US-06/11   lower the credit limit on Profile to 1.5: My Plan warns the
---              plan is out of date; regenerate and every term is <= 1.5
+--   US-05 AC1  mark COMP-2477 Software Development as failed: it is added to
+--              term 1, COMP-3415 moves to term 2 and COMP-4411 to term 3
+--   US-05 AC2  mark PHIL-1100 Introduction to Philosophy as in progress or
+--              completed: it leaves the plan
+--   US-06/11   lower the credit limit on Profile to 1.0: My Plan warns the
+--              plan is out of date; regenerate and every term is <= 1.0
 --   US-11      dashboard shows 8.0 of 20 credits (40%) toward graduation
 --   US-09      rename COMP-3415 and COMP-4411's prerequisite follows; try to
 --              delete COMP-3413 and get the dependents warning
 --   US-03      add a course as in progress with prerequisite COMP-4411:
 --              it is blocked with "Missing prerequisites"
---   US-10      Calendar page shows the saved plan; export the .ics file
+--   US-10      Calendar page shows this term's classes (Mon-Thu) and the
+--              saved plan; export the .ics file with weekly class events
 
 do $$
 declare
@@ -74,6 +77,17 @@ begin
         (demo_id, 'Software Engineering',          'COMP-3415', 0.5, 'dropped',     '{COMP-2477}'),
         (demo_id, 'Capstone Project',              'COMP-4411', 0.5, 'dropped',     '{COMP-3415,COMP-3413}'),
         (demo_id, 'Introduction to Philosophy',    'PHIL-1100', 0.5, 'dropped',     '{}');
+
+    -- weekly class times for the in-progress courses (calendar "This term" and .ics)
+    update public.student_courses as c
+    set class_days = v.days, class_start = v.starts, class_end = v.ends
+    from (values
+        ('COMP-2477', '{MON,WED}'::text[], time '10:00', time '11:30'),
+        ('COMP-3411', '{TUE,THU}'::text[], time '13:00', time '14:30'),
+        ('COMP-3473', '{MON,WED}'::text[], time '14:30', time '16:00'),
+        ('MATH-2281', '{TUE,THU}'::text[], time '10:00', time '11:30')
+    ) as v(code, days, starts, ends)
+    where c.user_id = demo_id and c.course_code = v.code;
 
     -- profile and planning settings (us-06, us-11); saved_plan stays empty
     -- until "Generate Plan" is clicked

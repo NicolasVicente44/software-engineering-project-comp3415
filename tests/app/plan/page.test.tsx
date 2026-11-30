@@ -39,7 +39,7 @@ const mockSupabase = (
     return { from, eq, settingsEq };
 };
 
-const course = (course_code: string, status = "in_progress", extra: Record<string, unknown> = {}) => ({
+const course = (course_code: string, status = "failed", extra: Record<string, unknown> = {}) => ({
     course_code,
     course_name: `${course_code} name`,
     credits: 0.5,
@@ -92,8 +92,8 @@ describe("PlanView (us-04, us-05, us-06)", () => {
             {
                 data: [
                     course("COMP-1411", "completed"),
-                    course("COMP-2477", "in_progress", { credits: 1 }),
-                    course("COMP-3415", "in_progress", { prerequisites: ["COMP-2477"] }),
+                    course("COMP-2477", "failed", { credits: 1 }),
+                    course("COMP-3415", "dropped", { prerequisites: ["COMP-2477"] }),
                 ],
                 error: null
             },
@@ -134,7 +134,7 @@ describe("PlanView (us-04, us-05, us-06)", () => {
             {
                 data: [
                     course("COMP-1000", "failed"),
-                    course("COMP-2000", "in_progress", { prerequisites: ["COMP-1000"] }),
+                    course("COMP-2000", "dropped", { prerequisites: ["COMP-1000"] }),
                 ],
                 error: null
             },
@@ -176,6 +176,32 @@ describe("PlanView (us-04, us-05, us-06)", () => {
         render(await page({ changed: "comp-1000" }));
 
         expect(screen.getByText("COMP-1000 is completed and was removed from your plan.")).toBeInTheDocument();
+    });
+
+    it("explains when an in-progress course is removed", async () => {
+        mockSupabase(
+            { data: [course("COMP-1000", "in_progress")], error: null },
+            savedPlan([], {
+                lastChange: { course: "COMP-1000", status: "in_progress", from: 1, to: null, moved: [] },
+            })
+        );
+
+        render(await page({ changed: "COMP-1000" }));
+
+        expect(screen.getByText("COMP-1000 is in progress and was removed from your plan.")).toBeInTheDocument();
+    });
+
+    it("hides in-progress courses left in an older saved plan", async () => {
+        mockSupabase(
+            { data: [course("COMP-1000", "in_progress"), course("COMP-2000", "dropped")], error: null },
+            savedPlan([{ term: 1, courses: ["COMP-1000", "COMP-2000"] }])
+        );
+
+        render(await page());
+
+        expect(screen.getByText("COMP-2000 name")).toBeInTheDocument();
+        expect(screen.queryByText("COMP-1000 name")).not.toBeInTheDocument();
+        expect(screen.queryByText("Your plan may be out of date")).not.toBeInTheDocument();
     });
 
     it("does not show an old change when the page is opened later", async () => {
@@ -223,7 +249,7 @@ describe("PlanView (us-04, us-05, us-06)", () => {
         render(await page());
 
         expect(
-            screen.getByText("No courses to plan. Add courses as in progress, failed or dropped on the Courses page.")
+            screen.getByText("No courses to plan. Add courses as failed or dropped on the Courses page.")
         ).toBeInTheDocument();
     });
 
@@ -240,7 +266,7 @@ describe("PlanView (us-04, us-05, us-06)", () => {
 
     it("warns about a course worth more than the credit limit", async () => {
         mockSupabase(
-            { data: [course("COMP-1000", "in_progress", { credits: 3 })], error: null },
+            { data: [course("COMP-1000", "failed", { credits: 3 })], error: null },
             savedPlan([{ term: 1, courses: ["COMP-1000"] }])
         );
 
