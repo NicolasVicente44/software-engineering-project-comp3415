@@ -1,9 +1,53 @@
-# COMP 3415 Software Engineering Project
+# GradPath
 
 Course project for **COMP 3415: Software Engineering** at Lakehead University.
 
+**Team:** Nicolas Vicente, Bao Kien Tran, Kris Stallard, Brice Stemmler
+
 **Description:**
-A software engineering project developed as part of COMP 3415. The project will be designed, developed, tested, and refined throughout the semester using collaborative software engineering practices.
+GradPath is a web app that helps university students plan the rest of their degree. Students enter their own courses, with credits, status, prerequisites and class times. GradPath then builds a term-by-term plan that schedules every course after its prerequisites and keeps each term under the student's credit limit. When a course is completed, failed or dropped, the plan is recalculated. Students can track their progress toward graduation, see their week on a calendar, export the plan to a calendar app and get email reminders before registration and drop deadlines. Academic advisors can review the plans of the students assigned to them and leave comments on courses.
+
+Because students enter their own course data, GradPath works for any school or program; there is no central course catalogue.
+
+### Features
+
+| Feature | User stories |
+|---|---|
+| Sign up, log in, password reset and email confirmation (Supabase Auth) | — |
+| Add, edit and delete courses with credits, status, prerequisites and class days / times; course list with stats, search and filters | US-01, US-02 |
+| Prerequisite rules with AND / OR groups, for example `COMP-1411 AND (MATH-1271 OR MATH-1281)`; missing courses and circular prerequisites are rejected; renaming or deleting a course updates the courses that depend on it | US-03, US-09 |
+| Generate a term-by-term academic plan that respects prerequisite order, with an interactive prerequisite map | US-04 |
+| Per-term credit limit; courses that don't fit move to the next term with room | US-06 |
+| Saved plans that recalculate when a course is completed, failed or dropped, with "Moved" / "Retake" badges | US-05 |
+| Email reminders before registration and drop deadlines, with an on / off setting | US-07 |
+| Advisor plan review: advisors see their assigned students' plans read-only and comment on courses | US-08 |
+| Calendar page with real term dates, a weekly view of the current term's classes, and `.ics` export for Google Calendar or Outlook | US-10 |
+| Profile page: name, school, program, credit limit, credits to graduate, reminder setting, email and password changes; dashboard progress to graduation | US-11 |
+
+The signed-in app uses a collapsible sidebar (a drawer on mobile) and full-width, responsive pages.
+
+### Project Structure
+
+```text
+src/
+  app/
+    (app)/          signed-in pages sharing the sidebar layout: dashboard, courses, plan, calendar, profile
+    auth/callback/  email-link handler (sign-up confirmation, password reset, email change)
+    login/ signup/ forgot-password/ reset-password/
+  components/       auth, courses, plan, profile, layout (sidebar, header) and shadcn/ui primitives
+  lib/              server actions and logic: auth, courses, prerequisites, planner, calendar, settings, supabase clients
+supabase/migrations/  database schema and row-level security
+demo/seed-demo.sql    demo account data
+tests/                Vitest tests, mirroring src/
+docs/                 architecture diagram
+```
+
+### Documentation
+
+- Architecture diagram: [`docs/architecture.png`](docs/architecture.png) (source: [`docs/architecture.drawio`](docs/architecture.drawio), open with [draw.io](https://app.diagrams.net))
+- Demo data script: [`demo/seed-demo.sql`](demo/seed-demo.sql)
+
+![GradPath system architecture](docs/architecture.png)
 
 ---
 
@@ -17,8 +61,9 @@ This repository is built with:
 
 ### Prerequisites
 
-- Node.js 18.18+ or 20+ (Node.js 22 LTS recommended)
+- Node.js 20.9+ (Node.js 22 LTS recommended; Next.js 16 does not support Node 18)
 - npm (or yarn / pnpm / bun)
+- A [Supabase](https://supabase.com) project (the free tier is enough)
 
 ### Getting Started
 
@@ -34,17 +79,39 @@ This repository is built with:
    npm install
    ```
 
-3. Create `.env.local` from the template and fill in your Supabase project values:
+3. Create `.env.local` from the template:
    ```bash
    cp .env.example .env.local
    ```
+   Fill in the two values from your Supabase project (**Project Settings → API Keys**):
+   - `NEXT_PUBLIC_SUPABASE_URL`: the project URL
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: the publishable key
 
-4. Run the development server:
+   `.env.local` is git-ignored. Never commit real keys.
+
+4. Set up the database. In the Supabase dashboard, open the **SQL Editor** and run every file in [`supabase/migrations/`](supabase/migrations/) in filename order (oldest first). Together they create all of GradPath's tables (courses, settings and saved plans, term dates and deadlines, advisor assignments and comments) and their row-level security policies. A fresh Supabase project needs nothing else.
+
+5. Configure Supabase Auth redirects. Sign-up confirmation, password reset and email change links all return through `/auth/callback`. In **Authentication → URL Configuration**:
+   - **Site URL:** `http://localhost:3000`
+   - **Redirect URLs:** add `http://localhost:3000/auth/callback`
+
+6. Run the development server:
    ```bash
    npm run dev
    ```
 
-5. Open [http://localhost:3000](http://localhost:3000) in your browser to view the application.
+7. Open [http://localhost:3000](http://localhost:3000) in your browser and sign up for an account.
+
+### Demo Data (optional)
+
+[`demo/seed-demo.sql`](demo/seed-demo.sql) fills one account with sample courses, a profile and settings:
+
+1. Sign up a demo account in the app.
+2. Put that account's email on the line marked `EMAIL` in the script.
+3. Run the whole script in the Supabase SQL Editor.
+4. Log in, open **My Plan** and click **Generate Plan** so a saved plan exists.
+
+Running the script again resets that one account: it deletes that account's courses, profile, settings and saved plan, then re-inserts the sample data. No other account is touched.
 
 ### Available Scripts
 
@@ -53,6 +120,8 @@ This repository is built with:
 - `npm run start` - Runs the production server after building.
 - `npm run lint` - Runs ESLint to check for code quality and style issues.
 - `npm test` - Runs the Vitest test suite once (`npm run test:watch` for watch mode).
+
+GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `npm run lint`, `npm test` and `npm run build` on every pull request.
 
 ---
 
