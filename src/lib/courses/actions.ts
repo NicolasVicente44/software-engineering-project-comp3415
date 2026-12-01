@@ -3,16 +3,63 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { recalculateSavedPlan } from "@/lib/planner/saved-plan";
+import { CLASS_DAYS } from "@/lib/courses/class-times";
+import type { ClassDay } from "@/types/course";
 import { checkPrerequisites, normalizeCourseCode, findDependentCourses, findMissingPrerequisitesInCourseList, looksForCircularPrerequisite} from "@/lib/prerequisites/check";
 
 export type CourseActionState = {
     error?: string;
+    values?: {
+        course_name?: string;
+        course_code?: string;
+        credits?: string;
+        status?: "completed" | "in_progress" | "dropped" | "failed";
+        prerequisites?: string;
+        class_days?: ClassDay[];
+        class_start?: string;
+        class_end?: string;
+    };
 };
+
 
 const prerequisiteRegex = /^[A-Za-z]{4}-\d{4}(\s*,\s*[A-Za-z]{4}-\d{4})*$/;
 
 function parsePrerequisites(value: string): string[] {
     return value.split(",").map(code => normalizeCourseCode(code)).filter(code => code !== "");
+}
+
+const timeRegex = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function readClassTimes(formData: FormData) {
+    const selected = formData.getAll("class_days");
+    return {
+        class_days: CLASS_DAYS.map(day => day.value).filter(day => selected.includes(day)),
+        class_start: String(formData.get("class_start") ?? "").trim(),
+        class_end: String(formData.get("class_end") ?? "").trim(),
+    };
+}
+
+// class times are optional, but one time needs both times and a day (issue #34)
+function parseClassTimes({ class_days: days = [], class_start: start = "", class_end: end = "" }: NonNullable<CourseActionState["values"]>) {
+    if (start || end) {
+        if (!start || !end || days.length === 0) {
+            return { error: "Class times need a start time, an end time, and at least one day." };
+        }
+        if (!timeRegex.test(start) || !timeRegex.test(end)) {
+            return { error: "Class times must be in the format HH:MM." };
+        }
+        if (end <= start) {
+            return { error: "Class end time must be after the start time." };
+        }
+    }
+
+    return {
+        classTimes: {
+            class_days: days.length > 0 ? days : null,
+            class_start: start || null,
+            class_end: end || null
+        }
+    };
 }
 
 // fetches the students courses with their prereqs to be used in later functions
@@ -57,7 +104,6 @@ export async function getAnyDependentCourses(courseId: string): Promise<string[]
 
 export async function createCourse(_previousState: CourseActionState, formData: FormData) {
     const supabase = await createClient();
-
     const {data: {user}, } = await supabase.auth.getUser(); // assigning to logged in user
 
     if (!user) {
@@ -66,28 +112,45 @@ export async function createCourse(_previousState: CourseActionState, formData: 
         };
     }
 
-    const courseName = formData.get("course_name"); // grabbing form data
+    // Get submitted values
+    const courseName = formData.get("course_name");
     const courseCode = formData.get("course_code");
     const credits = formData.get("credits");
     const status = formData.get("status");
     const prerequisiteInputs = formData.get("prerequisites");
 
+    // Preserve submitted values
+    const values: NonNullable<CourseActionState["values"]> = {
+        course_name: typeof courseName === "string" ? courseName : "",
+        course_code: typeof courseCode === "string" ? courseCode : "",
+        credits: typeof credits === "string" ? credits : "",
+        prerequisites:typeof prerequisiteInputs === "string" ? prerequisiteInputs : "",
+        status:
+            status === "completed" ||
+            status === "in_progress" ||
+            status === "dropped" ||
+            status === "failed"
+                ? status
+                : undefined,
+        ...readClassTimes(formData),
+    };
+
     // validation of form data
     if (typeof courseName !== "string" || courseName.trim() === "" || !/[A-Za-z]/.test(courseName)) {
         return {
-            error: "Course name can not be empty and must contain at least one letter."
+            error: "Course name can not be empty and must contain at least one letter.", values,
         };
     }
     if (typeof courseCode !== "string" || courseCode.trim() === "" || !/^[A-Za-z]{4}-\d{4}$/.test(courseCode.trim())) {
         return {
-            error: "Course code must be in the format ABCD-#### and is required."
+            error: "Course code must be in the format ABCD-#### and is required.", values,
         };
     }
 
     // follows ABCD-####,EFGH-#### format
     if (typeof prerequisiteInputs !== "string" || (prerequisiteInputs.trim() !== "" && !prerequisiteRegex.test(prerequisiteInputs.trim()))) {
         return {
-            error: "Invalid prerequisite input. It must be in COMP-2412, CALC-1311 format if there are multiple prerequisites."
+            error: "Invalid prerequisite input. It must be in COMP-2412, CALC-1311 format if there are multiple prerequisites.", values,
         };
     }
 
@@ -96,7 +159,7 @@ export async function createCourse(_previousState: CourseActionState, formData: 
     // make sure that the prereqs do not include the current course itself
     if (prerequisites.includes(normalizeCourseCode(courseCode))) {
         return {
-            error: "A course cannot be the prerequisite to itself."
+            error: "A course cannot be the prerequisite to itself.", values,
         }
     }
 
@@ -106,7 +169,7 @@ export async function createCourse(_previousState: CourseActionState, formData: 
     if (queryError || !studentCourses) {
         console.error("Failed to load courses: ", queryError);
         return {
-            error: "There was an issue loading your courses. Please try again."
+            error: "There was an issue loading your courses. Please try again.", values,
         };
     }
 
@@ -118,34 +181,39 @@ export async function createCourse(_previousState: CourseActionState, formData: 
     // any prerequisite found here is not in the course list already, and needs to be added first
     if (missingPrerequisites.length > 0) {
         return {
-            error: `Prerequisite courses not found: ${missingPrerequisites.join(", ")}. Please add them first then try again.`
+            error: `Prerequisite courses not found: ${missingPrerequisites.join(", ")}. Please add them first then try again.`, values,
         };
     }
 
     // checks if a cycle was detected
     if (looksForCircularPrerequisite(courseCode, prerequisites, studentCourses)) {
         return {
-            error: "Adding this course with this prerequisite would cause a circular prerequisite."
+            error: "Adding this course with this prerequisite would cause a circular prerequisite.", values,
         };
     }
 
     if (typeof credits !== "string" || credits.trim() === "") {
         return {
-            error: "Number of credits must be suitable and is required."
+            error: "Number of credits must be suitable and is required.", values,
         };
     }
     const creditsAsNumber = Number(credits);
     if (!Number.isFinite(creditsAsNumber) || creditsAsNumber <= 0) {
         return {
-            error: "Number of credits must be a positive number."
+            error: "Number of credits must be a positive number.", values,
         };
     }
 
     const statusTypes = ["completed", "in_progress", "dropped", "failed"];
     if (typeof status !== "string" || !statusTypes.includes(status)) {
         return {
-            error: "Status must be completed, in_progress, dropped, or failed."
+            error: "Status must be completed, in_progress, dropped, or failed.", values,
         };
+    }
+
+    const { classTimes, error: classTimesError } = parseClassTimes(values);
+    if (!classTimes) {
+        return { error: classTimesError, values };
     }
 
     // block in-progress course if prerequisites are missing (us-03)
@@ -158,14 +226,14 @@ export async function createCourse(_previousState: CourseActionState, formData: 
         if (queryError) {
             console.error("Failed to check prerequisites: ", queryError);
             return {
-                error: "Could not check prerequisites."
+                error: "Could not check prerequisites.", values,
             };
         }
 
         const result = checkPrerequisites(courseCode, studentCourses ?? [], {[normalizeCourseCode(courseCode)]: prerequisites});
         if (!result.eligible) {
             return {
-                error: `Missing prerequisites: ${result.missing.join(", ")}`
+                error: `Missing prerequisites: ${result.missing.join(", ")}`, values,
             };
         }
     }
@@ -177,7 +245,8 @@ export async function createCourse(_previousState: CourseActionState, formData: 
             course_code: courseCode.trim(),
             credits: creditsAsNumber,
             status: status,
-            prerequisites: prerequisites
+            prerequisites: prerequisites,
+            ...classTimes
         }
     )
 
@@ -185,7 +254,7 @@ export async function createCourse(_previousState: CourseActionState, formData: 
         console.error("Failed to create course: ", error);
 
         return {
-            error: "Unable to add course. Please try again."
+            error: "Unable to add course. Please try again.", values,
         };
     }
     redirect(`/courses?added=${encodeURIComponent(normalizeCourseCode(courseCode))}`);
@@ -193,7 +262,6 @@ export async function createCourse(_previousState: CourseActionState, formData: 
 
 export async function updateCourse(_previousState: CourseActionState,formData: FormData): Promise<CourseActionState> {
     const supabase = await createClient();
-
     const { data: { user } } = await supabase.auth.getUser();
 
     if (!user) {
@@ -209,27 +277,41 @@ export async function updateCourse(_previousState: CourseActionState,formData: F
     const status = formData.get("status");
     const prerequisiteInputs = formData.get("prerequisites");
 
+    const values: NonNullable<CourseActionState["values"]> = {
+        course_name: typeof courseName === "string" ? courseName : "",
+        course_code: typeof courseCode === "string" ? courseCode : "",
+        credits: typeof credits === "string" ? credits : "",
+        prerequisites:
+        typeof prerequisiteInputs === "string" ? prerequisiteInputs : "",
+        status:
+            status === "completed" ||
+            status === "in_progress" ||
+            status === "dropped" ||
+            status === "failed" ? status : undefined,
+        ...readClassTimes(formData),
+    };
+
     // validation of form data
     if (typeof courseId !== "string" || courseId.trim() === "") {
         return {
-            error: "A valid course ID is required."
+            error: "A valid course ID is required.", values,
         };
     }
 
     if (typeof courseName !== "string" || courseName.trim() === "" || !/[A-Za-z]/.test(courseName)) {
         return {
-            error: "Course name can not be empty and must contain at least one letter."
+            error: "Course name can not be empty and must contain at least one letter.", values,
         };
     }
     if (typeof courseCode !== "string" || courseCode.trim() === "" || !/^[A-Za-z]{4}-\d{4}$/.test(courseCode.trim())) {
         return {
-            error: "Course code must be in the format ABCD-#### and is required."
+            error: "Course code must be in the format ABCD-#### and is required.", values,
         };
     }
 
     if (typeof prerequisiteInputs !== "string" || (prerequisiteInputs.trim() !== "" && !prerequisiteRegex.test(prerequisiteInputs.trim()))) {
         return {
-            error: "Invalid prerequisite input. It must be in COMP-2412, CALC-1311 format if there are multiple prerequisites."
+            error: "Invalid prerequisite input. It must be in COMP-2412, CALC-1311 format if there are multiple prerequisites.", values,
         };
     }
 
@@ -237,7 +319,7 @@ export async function updateCourse(_previousState: CourseActionState,formData: F
 
     if (prerequisites.includes(normalizeCourseCode(courseCode))) {
         return {
-            error: "A course cannot be the prerequisite to itself."
+            error: "A course cannot be the prerequisite to itself.", values,
         }
     }
 
@@ -247,7 +329,7 @@ export async function updateCourse(_previousState: CourseActionState,formData: F
     if (queryError || !studentCourses) {
         console.error("Failed to load courses: ", queryError);
         return {
-            error: "There was an issue with validating your courses. Please try again."
+            error: "There was an issue with validating your courses. Please try again.", values,
         };
     }
 
@@ -274,7 +356,7 @@ export async function updateCourse(_previousState: CourseActionState,formData: F
 
     if (preventDuplicateCourse) {
         return {
-            error: `Please try a different course code, another course already uses ${newCourseCode}`
+            error: `Please try a different course code, another course already uses ${newCourseCode}`, values,
         };
     }
 
@@ -321,19 +403,19 @@ export async function updateCourse(_previousState: CourseActionState,formData: F
 
     if (missingPrerequisites.length > 0) {
         return {
-            error: `Prerequisite courses not found: ${missingPrerequisites.join(", ")}. Please add them first then try again.`
+            error: `Prerequisite courses not found: ${missingPrerequisites.join(", ")}. Please add them first then try again.`, values,
         };
     }
 
     if (looksForCircularPrerequisite(newCourseCode, prerequisites, newStudentCourses)) {
         return {
-            error: "Editing this course with this prerequisite would cause a circular prerequisite."
+            error: "Editing this course with this prerequisite would cause a circular prerequisite.", values,
         };
     }
 
     if (typeof credits !== "string" || credits.trim() === "") {
         return {
-            error: "Number of credits is required."
+            error: "Number of credits is required.", values,
         };
     }
 
@@ -341,7 +423,7 @@ export async function updateCourse(_previousState: CourseActionState,formData: F
 
     if (!Number.isFinite(creditsAsNumber) || creditsAsNumber <= 0) {
         return {
-            error: "Number of credits must be a positive number."
+            error: "Number of credits must be a positive number.", values,
         };
     }
 
@@ -354,8 +436,13 @@ export async function updateCourse(_previousState: CourseActionState,formData: F
 
     if (typeof status !== "string" || !statusTypes.includes(status)) {
         return {
-            error: "Please select a valid course status."
+            error: "Please select a valid course status.", values,
         };
+    }
+
+    const { classTimes, error: classTimesError } = parseClassTimes(values);
+    if (!classTimes) {
+        return { error: classTimesError, values };
     }
 
     // only run prereq validation when course is in progress
@@ -368,14 +455,14 @@ export async function updateCourse(_previousState: CourseActionState,formData: F
         if(queryError) {
             console.error("Failed to check prerequistites", queryError);
             return {
-                error: "Could not check prerequisites. Please try again."
+                error: "Could not check prerequisites. Please try again.", values,
             };
         }
 
         const result = checkPrerequisites(courseCode, studentCourses ?? [], {[normalizeCourseCode(courseCode)]: prerequisites});
         if (!result.eligible) {
             return {
-                error: `Missing prerequisites: ${result.missing.join(", ")}`
+                error: `Missing prerequisites: ${result.missing.join(", ")}`, values,
             };
         }
     }
@@ -394,7 +481,7 @@ export async function updateCourse(_previousState: CourseActionState,formData: F
         // if there is at least one dependent course
         if(changedCourses.length > 0) {
             return {
-                error: `You cannot change the status of ${oldCourseCode} as it is required by the following course(s): ${changedCourses.map(course => course.course_code).join(", ")}`
+                error: `You cannot change the status of ${oldCourseCode} as it is required by the following course(s): ${changedCourses.map(course => course.course_code).join(", ")}`, values,
             };
         }
     }
@@ -407,7 +494,8 @@ export async function updateCourse(_previousState: CourseActionState,formData: F
             course_code: courseCode.trim(),
             credits: creditsAsNumber,
             status: status,
-            prerequisites: prerequisites
+            prerequisites: prerequisites,
+            ...classTimes
         })
         .eq("id", courseId)
         .eq("user_id", user.id)
@@ -418,13 +506,13 @@ export async function updateCourse(_previousState: CourseActionState,formData: F
         console.error("Failed to update course:", error);
 
         return {
-            error: "Unable to update course. Please try again."
+            error: "Unable to update course. Please try again.", values,
         };
     }
 
     if (!data) {
         return {
-            error: "Course not found or you do not have permission to update it."
+            error: "Course not found or you do not have permission to update it.", values,
         };
     }
 
@@ -441,7 +529,7 @@ export async function updateCourse(_previousState: CourseActionState,formData: F
 
             if (dependentUpdateError || !updatedDependent) {
                 return {
-                    error: "Course was renamed, but some dependent prerequisites could not be updated."
+                    error: "Course was renamed, but some dependent prerequisites could not be updated.", values,
                 };
             }
         }

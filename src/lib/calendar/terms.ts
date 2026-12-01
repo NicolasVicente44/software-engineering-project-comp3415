@@ -2,7 +2,7 @@ type MonthDay = { month: number; day: number };
 
 type Season = { name: "Winter" | "Fall"; start: MonthDay; end: MonthDay };
 
-// approximate term dates, the real ones shift a little each year (us-10)
+// fallback dates for terms not in OFFICIAL_DATES (us-10)
 const WINTER: Season = {
   name: "Winter",
   start: { month: 1, day: 5 },
@@ -14,56 +14,66 @@ const FALL: Season = {
   end: { month: 12, day: 18 },
 };
 
-export type TermDates = {
-  term: number;
+// Lakehead's official class dates by term label, add new years here (issue #34)
+const OFFICIAL_DATES: Record<string, { start: string; end: string }> = {
+  "Fall 2026": { start: "2026-09-08", end: "2026-12-08" },
+  "Winter 2027": { start: "2027-01-04", end: "2027-04-06" },
+};
+
+export type Term = {
   label: string;
   // dates as YYYY-MM-DD (us-10)
   start: string;
   end: string;
+  approximate: boolean;
 };
+
+export type TermDates = Term & { term: number };
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
 const toDateString = (year: number, { month, day }: MonthDay) =>
   `${year}-${pad(month)}-${pad(day)}`;
 
-const isBefore = (a: MonthDay, b: MonthDay) =>
-  a.month < b.month || (a.month === b.month && a.day < b.day);
+// terms in order: an even index is Winter, the next odd one is Fall that year
+function termAt(index: number): Term {
+  const year = Math.floor(index / 2);
+  const season = index % 2 === 0 ? WINTER : FALL;
+  const label = `${season.name} ${year}`;
+  const official = OFFICIAL_DATES[label];
+
+  return {
+    label,
+    start: official?.start ?? toDateString(year, season.start),
+    end: official?.end ?? toDateString(year, season.end),
+    approximate: !official,
+  };
+}
+
+// index of the next term not started yet, using the local date (us-10)
+function nextTermIndex(today: Date): number {
+  const now = toDateString(today.getFullYear(), {
+    month: today.getMonth() + 1,
+    day: today.getDate(),
+  });
+  let index = today.getFullYear() * 2;
+  while (termAt(index).start <= now) index++;
+  return index;
+}
 
 // dates for each planned term, from the next term not started yet (us-10)
 export function getTermDates(
   termCount: number,
   today: Date = new Date(),
 ): TermDates[] {
-  const now = { month: today.getMonth() + 1, day: today.getDate() };
-  let year = today.getFullYear();
-  let season: Season;
+  const first = nextTermIndex(today);
+  return Array.from({ length: termCount }, (_, i) => ({
+    term: i + 1,
+    ...termAt(first + i),
+  }));
+}
 
-  if (isBefore(now, WINTER.start)) {
-    season = WINTER;
-  } else if (isBefore(now, FALL.start)) {
-    season = FALL;
-  } else {
-    season = WINTER;
-    year += 1;
-  }
-
-  const terms: TermDates[] = [];
-  for (let term = 1; term <= termCount; term++) {
-    terms.push({
-      term,
-      label: `${season.name} ${year}`,
-      start: toDateString(year, season.start),
-      end: toDateString(year, season.end),
-    });
-
-    if (season === WINTER) {
-      season = FALL;
-    } else {
-      season = WINTER;
-      year += 1;
-    }
-  }
-
-  return terms;
+// the term under way, or the last one that started during a break (issue #34)
+export function getCurrentTerm(today: Date = new Date()): Term {
+  return termAt(nextTermIndex(today) - 1);
 }

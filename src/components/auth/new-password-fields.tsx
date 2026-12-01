@@ -24,6 +24,7 @@ export function NewPasswordFields({
           required
           minLength={8}
           autoComplete="new-password"
+          placeholder="••••••••"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
@@ -38,6 +39,7 @@ export function NewPasswordFields({
           required
           minLength={8}
           autoComplete="new-password"
+          placeholder="••••••••"
         />
       </div>
     </>

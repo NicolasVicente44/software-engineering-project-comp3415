@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
-import CalendarView from "@/app/calendar/page";
+import CalendarView from "@/app/(app)/calendar/page";
 
 const { createClient, redirect } = vi.hoisted(() => ({
     createClient: vi.fn(),
@@ -39,7 +39,7 @@ const mockSupabase = (
     return { from, eq, settingsSelect, settingsEq };
 };
 
-const course = (course_code: string, status = "in_progress", extra: Record<string, unknown> = {}) => ({
+const course = (course_code: string, status = "failed", extra: Record<string, unknown> = {}) => ({
     course_code,
     course_name: `${course_code} name`,
     credits: 0.5,
@@ -57,11 +57,15 @@ const savedPlan = (terms: { term: number; courses: string[] }[], extra: Record<s
 });
 
 const COURSES = {
-    data: [course("COMP-2477"), course("COMP-3415"), course("COMP-4411", "failed")],
+    data: [course("COMP-2477"), course("COMP-3415", "dropped"), course("COMP-4411", "completed")],
     error: null,
 };
 
 const exportLink = () => screen.queryByRole("link", { name: "Export (.ics)" });
+
+// the weekly view repeats course codes, so look inside the plan only (issue #34)
+const inPlan = (code: string) =>
+    within(screen.getByRole("list", { name: "Plan by term" })).getByText(code);
 
 describe("CalendarView (us-10)", () => {
     beforeEach(() => {
@@ -104,11 +108,13 @@ describe("CalendarView (us-10)", () => {
         expect(settingsEq).toHaveBeenCalledWith("user_id", "user-1234");
         expect(screen.getByRole("heading", { name: "My Calendar" })).toBeInTheDocument();
         expect(screen.getByText("Winter 2027 · Term 1")).toBeInTheDocument();
-        expect(screen.getByText("Jan 5, 2027 – Apr 23, 2027")).toBeInTheDocument();
+        expect(screen.getByText("Jan 4, 2027 – Apr 6, 2027")).toBeInTheDocument();
         expect(screen.getByText("Fall 2027 · Term 2")).toBeInTheDocument();
         expect(screen.getByText("Sep 8, 2027 – Dec 18, 2027")).toBeInTheDocument();
-        expect(screen.getByText("COMP-2477")).toBeInTheDocument();
-        expect(screen.getByText("COMP-3415")).toBeInTheDocument();
+        // only the term without official dates is marked (issue #34)
+        expect(screen.getByText("approx.").closest("[data-slot=card]")).toHaveTextContent("Fall 2027 · Term 2");
+        expect(inPlan("COMP-2477")).toBeInTheDocument();
+        expect(inPlan("COMP-3415")).toBeInTheDocument();
         // only the saved plan is shown, not a freshly generated one (us-10)
         expect(screen.queryByText("COMP-4411")).not.toBeInTheDocument();
     });
@@ -117,7 +123,7 @@ describe("CalendarView (us-10)", () => {
         mockSupabase(COURSES, savedPlan([{ term: 1, courses: ["COMP-2477", "COMP-3415"] }]));
         const { unmount } = render(await CalendarView());
 
-        expect(screen.getByText("COMP-3415").closest("[data-slot=card]")).toHaveTextContent("Term 1");
+        expect(inPlan("COMP-3415").closest("[data-slot=card]")).toHaveTextContent("Term 1");
         expect(screen.queryByText("Fall 2027 · Term 2")).not.toBeInTheDocument();
         unmount();
 
@@ -133,8 +139,8 @@ describe("CalendarView (us-10)", () => {
         render(await CalendarView());
 
         expect(screen.getByText("No courses this term.")).toBeInTheDocument();
-        expect(screen.getByText("COMP-2477").closest("[data-slot=card]")).toHaveTextContent("Fall 2027 · Term 2");
-        expect(screen.getByText("COMP-3415").closest("[data-slot=card]")).toHaveTextContent("Winter 2028 · Term 3");
+        expect(inPlan("COMP-2477").closest("[data-slot=card]")).toHaveTextContent("Fall 2027 · Term 2");
+        expect(inPlan("COMP-3415").closest("[data-slot=card]")).toHaveTextContent("Winter 2028 · Term 3");
     });
 
     it("AC3: shows an export link to the .ics download", async () => {
@@ -166,7 +172,7 @@ describe("CalendarView (us-10)", () => {
         render(await CalendarView());
 
         expect(
-            screen.getByText("No courses to show. Add courses as in progress, failed or dropped on the Courses page.")
+            screen.getByText("No courses to show. Add courses as failed or dropped on the Courses page.")
         ).toBeInTheDocument();
         expect(exportLink()).not.toBeInTheDocument();
     });
@@ -195,5 +201,70 @@ describe("CalendarView (us-10)", () => {
         expect(screen.queryByText(/Term 1/)).not.toBeInTheDocument();
         expect(screen.queryByText(/You don't have a plan yet/)).not.toBeInTheDocument();
         expect(exportLink()).not.toBeInTheDocument();
+    });
+});
+
+describe("CalendarView this term (issue #34)", () => {
+    beforeEach(() => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date(2026, 10, 20, 12));
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    const thisTerm = () => within(screen.getByRole("region", { name: "This term" }));
+
+    it("shows only in-progress courses, even without a saved plan", async () => {
+        mockSupabase({
+            data: [
+                course("COMP-2477", "in_progress", { id: "1", class_days: ["MON"], class_start: "10:00:00", class_end: "11:30:00" }),
+                course("COMP-3415", "in_progress", { id: "2" }),
+                course("COMP-4411", "failed", { id: "3", class_days: ["TUE"], class_start: "10:00:00", class_end: "11:30:00" }),
+            ],
+            error: null,
+        });
+
+        render(await CalendarView());
+
+        expect(thisTerm().getByText("This term · Fall 2026")).toBeInTheDocument();
+        expect(within(thisTerm().getByRole("list", { name: "Monday classes" })).getByText("COMP-2477")).toBeInTheDocument();
+        expect(thisTerm().getByRole("link", { name: "Edit COMP-3415" })).toHaveAttribute("href", "/courses/2/edit");
+        expect(thisTerm().queryByText("COMP-4411")).not.toBeInTheDocument();
+    });
+
+    it("shows an in-progress course this term, not again in an older saved plan", async () => {
+        mockSupabase(
+            { data: [course("COMP-2477", "in_progress", { id: "1" }), course("COMP-3415")], error: null },
+            savedPlan([{ term: 1, courses: ["COMP-2477", "COMP-3415"] }])
+        );
+
+        render(await CalendarView());
+
+        expect(thisTerm().getByText("COMP-2477")).toBeInTheDocument();
+        const plan = within(screen.getByRole("list", { name: "Plan by term" }));
+        expect(plan.getByText("COMP-3415")).toBeInTheDocument();
+        expect(plan.queryByText("COMP-2477")).not.toBeInTheDocument();
+    });
+
+    it("keeps the plan and the export button next to the week", async () => {
+        mockSupabase(COURSES, savedPlan([{ term: 1, courses: ["COMP-2477"] }]));
+
+        render(await CalendarView());
+
+        expect(screen.getByRole("region", { name: "This term" })).toBeInTheDocument();
+        expect(screen.getByRole("list", { name: "Plan by term" })).toBeInTheDocument();
+        expect(exportLink()).toBeInTheDocument();
+    });
+
+    it("hides the week when the courses cannot be loaded", async () => {
+        mockSupabase({ data: null, error: { message: "Error in database" } });
+        const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+
+        render(await CalendarView());
+        consoleError.mockRestore();
+
+        expect(screen.queryByRole("region", { name: "This term" })).not.toBeInTheDocument();
     });
 });

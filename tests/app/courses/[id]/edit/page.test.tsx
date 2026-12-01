@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import EditCourse from "@/app/courses/[id]/edit/page";
+import EditCourse from "@/app/(app)/courses/[id]/edit/page";
 
 const { createClient, redirect } = vi.hoisted(() => ({
     createClient: vi.fn(),

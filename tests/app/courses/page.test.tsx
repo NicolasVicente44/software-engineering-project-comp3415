@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen} from "@testing-library/react"
-import CoursesView from "@/app/courses/page";
+import CoursesView from "@/app/(app)/courses/page";
 
 const course = {
     id: "1234",

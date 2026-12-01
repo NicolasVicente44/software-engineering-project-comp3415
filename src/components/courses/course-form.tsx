@@ -2,7 +2,11 @@
 import { useActionState } from "react";
 import type { CourseActionState } from "@/lib/courses/actions";
 
+import { CLASS_DAYS, toHourMinute } from "@/lib/courses/class-times";
+import type { ClassDay } from "@/types/course";
+
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -23,6 +27,9 @@ type Course = {
     credits: number;
     status: "completed" | "in_progress" | "dropped" | "failed";
     prerequisites?: string[];
+    class_days?: ClassDay[] | null;
+    class_start?: string | null;
+    class_end?: string | null;
 };
 
 type CourseFormProps = {
@@ -43,32 +50,35 @@ export function CourseForm({ action, course  }: CourseFormProps) {
     const initialState: CourseActionState = {};
     const [state, formAction, pending] = useActionState(action, initialState);
     const isEditing = !!course;
+    const classDays = state.values?.class_days ?? course?.class_days;
     return (
-        <form action={formAction} noValidate className="flex flex-col gap-4">
+        <form key={state.error ? JSON.stringify(state.values) : "initial"} action={formAction} noValidate className="grid gap-4 md:grid-cols-2">
             {course && (<input type="hidden" name="id" value={course.id} />)}
 
             <div className="flex flex-col gap-2">
                 <Label htmlFor="course_name">Course Name</Label>
-                <Input id="course_name" name="course_name" type="text" required placeholder="Software Engineering" defaultValue={course?.course_name ?? ""}/>
+                <Input id="course_name" name="course_name" type="text" required placeholder="Software Engineering" defaultValue={state.values?.course_name ?? course?.course_name ?? ""}/>
             </div>
+            
             <div className="flex flex-col gap-2">
                 <Label htmlFor="course_code">Course Code</Label>
-                <Input id="course_code" name="course_code" type="text" required placeholder="COMP-3415" defaultValue={course?.course_code ?? ""}/>
+                <Input id="course_code" name="course_code" type="text" required placeholder="COMP-3415" defaultValue={state.values?.course_code ?? course?.course_code ?? ""}/>
             </div>
 
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 md:col-span-2">
                 <Label htmlFor="prerequisites">Prerequisites</Label>
-                <Input id="prerequisites" name="prerequisites" type="text" placeholder="COMP-2415, COMP-1434" defaultValue={course?.prerequisites?.join(", ") ?? ""}/>
+                <Input id="prerequisites" name="prerequisites" type="text" placeholder="COMP-2415, COMP-1434" defaultValue={state.values?.prerequisites ?? course?.prerequisites?.join(", ") ?? ""}/>
                 <p className="text-xs text-muted-foreground">Please separate course codes with commas. Leave blank if the current course has no prerequisites.</p>
             </div>
 
             <div className="flex flex-col gap-2">
                 <Label htmlFor="credits">Credits</Label>
-                <Input id="credits" name="credits" type="number" required placeholder="0.5" min="0" step="0.01" defaultValue={course?.credits ?? ""}/>
+                <Input id="credits" name="credits" type="number" required placeholder="0.5" min="0" step="0.01" defaultValue={state.values?.credits ?? course?.credits?.toString() ?? ""}/>
             </div>
+            
             <div className="flex flex-col gap-2">
                 <Label htmlFor="status">Status</Label>
-                <Select name="status" required defaultValue={course?.status} items={statusItems}>
+                <Select name="status" required defaultValue={state.values?.status ?? course?.status} items={statusItems}>
                     <SelectTrigger id="status" className="w-full">
                         <SelectValue placeholder="Choose a status"/>
                     </SelectTrigger>
@@ -83,7 +93,32 @@ export function CourseForm({ action, course  }: CourseFormProps) {
                 </Select>
             </div>
 
-            <Button type="submit" disabled={pending} className="w-1/2"> 
+            <fieldset className="md:col-span-2">
+                <legend className="mb-2 text-sm font-medium">Class Times (optional)</legend>
+                <div className="flex flex-col gap-3">
+                    <div className="flex flex-wrap gap-4">
+                        {CLASS_DAYS.map((day) => (
+                            <Label key={day.value} className="font-normal">
+                                <Checkbox name="class_days" value={day.value} defaultChecked={classDays?.includes(day.value) ?? false}/>
+                                {day.label}
+                            </Label>
+                        ))}
+                    </div>
+                    <div className="grid gap-4 md:grid-cols-2">
+                        <div className="flex flex-col gap-2">
+                            <Label htmlFor="class_start">Start Time</Label>
+                            <Input id="class_start" name="class_start" type="time" defaultValue={state.values?.class_start ?? toHourMinute(course?.class_start ?? "")}/>
+                        </div>
+                        <div className="flex flex-col gap-2">
+                            <Label htmlFor="class_end">End Time</Label>
+                            <Input id="class_end" name="class_end" type="time" defaultValue={state.values?.class_end ?? toHourMinute(course?.class_end ?? "")}/>
+                        </div>
+                    </div>
+                    <p className="text-xs text-muted-foreground">Shown on your calendar while the course is in progress.</p>
+                </div>
+            </fieldset>
+
+            <Button type="submit" disabled={pending} className="w-full md:col-span-2 md:w-auto md:justify-self-start md:px-6"> 
                 {pending
                     ? isEditing
                         ? "Updating course..."
@@ -95,7 +130,7 @@ export function CourseForm({ action, course  }: CourseFormProps) {
             </Button>
 
             {state.error && ( // shows error state
-                <Alert variant="destructive">
+                <Alert variant="destructive" className="md:col-span-2">
                     <AlertDescription>{state.error}</AlertDescription>
                 </Alert>
             )}

@@ -1,5 +1,5 @@
 import { CourseForm } from "@/components/courses/course-form"
-import { Navbar } from "@/components/navbar";
+import { PageContainer } from "@/components/layout/page-header";
 import { createCourse} from "@/lib/courses/actions"
 
 import {
@@ -12,9 +12,7 @@ import {
 
 export default function AddCourse() {
     return (
-        <div className="flex flex-1 flex-col">
-            <Navbar />
-            <main className="mx-auto w-full max-w-2xl px-4 py-10">
+        <PageContainer>
                 <Card>
                     <CardHeader>
                         <CardTitle>Add a Course</CardTitle>
@@ -25,7 +23,6 @@ export default function AddCourse() {
                         <CourseForm action={createCourse}/>
                     </CardContent>
                 </Card>
-            </main>
-       </div>
+        </PageContainer>
     );
 }
