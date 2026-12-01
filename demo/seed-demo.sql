@@ -82,7 +82,7 @@ begin
 
     -- days_ago sets created_at so "Recently added" sorts in a believable order
     insert into public.student_courses (user_id, course_name, course_code, credits, status, prerequisites, created_at)
-    select demo_id, v.name, v.code, v.credits, v.status, v.prereqs, now() - make_interval(days => v.days_ago)
+    select demo_id, v.name, v.code, v.credits, v.status::public.course_status, v.prereqs, now() - make_interval(days => v.days_ago)
     from (values
         -- completed: first and second year (19 courses, 9.75 credits)
         ('Introduction to Programming',        'COMP-1411', 0.5,  'completed',   '{}'::text[],                90),
