@@ -1,23 +1,32 @@
-type MonthDay = { month: number; day: number };
+type MonthDay = { month: number; day: number; };
 
-type Season = { name: "Winter" | "Fall"; start: MonthDay; end: MonthDay };
+type Season = { 
+  name: "Winter" | "Fall"; 
+  start: MonthDay; end: MonthDay;
+  registrationDeadline: MonthDay;
+  dropDeadline: MonthDay;
+ };
 
 // fallback dates for terms not in OFFICIAL_DATES (us-10)
 const WINTER: Season = {
   name: "Winter",
   start: { month: 1, day: 5 },
   end: { month: 4, day: 23 },
+  registrationDeadline: { month: 1, day: 15 },
+  dropDeadline: { month: 3, day: 5 },
 };
 const FALL: Season = {
   name: "Fall",
   start: { month: 9, day: 8 },
   end: { month: 12, day: 18 },
+  registrationDeadline: { month: 9, day: 21 },
+  dropDeadline: { month: 11, day: 6 },
 };
 
 // Lakehead's official class dates by term label, add new years here (issue #34)
-const OFFICIAL_DATES: Record<string, { start: string; end: string }> = {
-  "Fall 2026": { start: "2026-09-08", end: "2026-12-08" },
-  "Winter 2027": { start: "2027-01-04", end: "2027-04-06" },
+const OFFICIAL_DATES: Record<string, { start: string; end: string, registrationDeadline: string; dropDeadline: string; }> = {
+  "Fall 2026": { start: "2026-09-08", end: "2026-12-08", registrationDeadline: "2026-09-21", dropDeadline: "2026-11-06" },
+  "Winter 2027": { start: "2027-01-04", end: "2027-04-06", registrationDeadline: "2027-01-15", dropDeadline: "2027-03-05" },
 };
 
 export type Term = {
@@ -26,7 +35,10 @@ export type Term = {
   start: string;
   end: string;
   approximate: boolean;
+  registrationDeadline: string;
+  dropDeadline: string;
 };
+
 
 export type TermDates = Term & { term: number };
 
@@ -47,6 +59,8 @@ function termAt(index: number): Term {
     start: official?.start ?? toDateString(year, season.start),
     end: official?.end ?? toDateString(year, season.end),
     approximate: !official,
+    registrationDeadline: official?.registrationDeadline ?? toDateString(year, season.registrationDeadline),
+    dropDeadline: official?.dropDeadline ?? toDateString(year, season.dropDeadline),
   };
 }
 

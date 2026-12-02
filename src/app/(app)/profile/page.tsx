@@ -1,3 +1,4 @@
+
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
@@ -9,6 +10,8 @@ import { changeEmail, changePassword } from "@/lib/auth/actions";
 import { DEFAULT_CREDIT_LIMIT } from "@/lib/planner/generate-plan";
 import { savePlanningSettings, saveProfileDetails } from "@/lib/settings/actions";
 import { createClient } from "@/lib/supabase/server";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -89,16 +92,25 @@ export default async function ProfilePage() {
             <ProfileSection title="Account" description="How you sign in to Grad Path.">
                 <SettingsCard
                     title="Email"
-                    description="We send a confirmation link to the new address before it changes."
-                >
+                    description="We send a confirmation link to the new address before it changes.">
                     <ChangeEmailForm action={changeEmail} email={user.email ?? ""} />
                 </SettingsCard>
 
                 <SettingsCard
                     title="Password"
-                    description="Enter your current password to set a new one."
-                >
+                    description="Enter your current password to set a new one.">
                     <ChangePasswordForm action={changePassword} />
+                </SettingsCard>
+
+                <SettingsCard
+                    title="Notifications"
+                    description="Remind yourself of upcoming deadlines.">
+                    <div className="flex items-center gap-2">
+                        <Checkbox /> Course deadline notifications
+                        <Button>
+                        Temp email send button for testing
+                        </Button>
+                    </div>
                 </SettingsCard>
             </ProfileSection>
         </PageContainer>
