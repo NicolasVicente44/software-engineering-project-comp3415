@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { redirect } from "next/navigation";
-import { Plus } from "lucide-react";
+import { Plus, Download } from "lucide-react";
 import { CourseBrowser } from "@/components/courses/course-browser";
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { buttonVariants } from "@/components/ui/button"
@@ -43,10 +43,17 @@ export default async function CoursesView({
                 title="My Courses"
                 description="Everything you have taken or are taking. Your plan is built from these."
                 actions={
+                    <>
+                    <a href="/courses/export" className={buttonVariants({ variant: "outline" })} title="Export your course list to share with your advisor">
+                        <Download data-icon="inline-start" aria-hidden />
+                        Export CSV
+                    </a>
+                    
                     <Link href="/courses/add" className={buttonVariants()}>
                         <Plus data-icon="inline-start" aria-hidden />
                         Add Course
                     </Link>
+                    </>
                 }
             />
 
