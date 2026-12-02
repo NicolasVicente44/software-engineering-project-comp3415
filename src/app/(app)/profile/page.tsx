@@ -1,17 +1,16 @@
-
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
+import { ChangeNotificationsForm }from "@/components/profile/change-notifications-form";
 import { ChangeEmailForm } from "@/components/profile/change-email-form";
 import { ChangePasswordForm } from "@/components/profile/change-password-form";
 import { PlanningSettingsForm } from "@/components/profile/planning-settings-form";
 import { ProfileDetailsForm } from "@/components/profile/profile-details-form";
 import { changeEmail, changePassword } from "@/lib/auth/actions";
 import { DEFAULT_CREDIT_LIMIT } from "@/lib/planner/generate-plan";
-import { savePlanningSettings, saveProfileDetails } from "@/lib/settings/actions";
+import { savePlanningSettings, saveProfileDetails, saveNotificationSettings } from "@/lib/settings/actions";
 import { createClient } from "@/lib/supabase/server";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -34,7 +33,7 @@ export default async function ProfilePage() {
 
     const { data: settings, error } = await supabase
         .from("student_settings")
-        .select("full_name, school, program, credit_limit, credits_to_graduate")
+        .select("full_name, school, program, credit_limit, credits_to_graduate, deadline_notifications_enabled")
         .eq("user_id", user.id)
         .maybeSingle();
 
@@ -105,12 +104,11 @@ export default async function ProfilePage() {
                 <SettingsCard
                     title="Notifications"
                     description="Remind yourself of upcoming deadlines.">
-                    <div className="flex items-center gap-2">
-                        <Checkbox /> Course deadline notifications
-                        <Button>
-                        Temp email send button for testing
-                        </Button>
-                    </div>
+
+                    <ChangeNotificationsForm
+                        action={saveNotificationSettings}
+                        enabled={settings?.deadline_notifications_enabled ?? false}
+                    />
                 </SettingsCard>
             </ProfileSection>
         </PageContainer>

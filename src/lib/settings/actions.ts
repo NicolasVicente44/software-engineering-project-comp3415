@@ -65,3 +65,13 @@ export async function savePlanningSettings(_previousState: SettingsState, formDa
 
     return saveSettings(parsed.value, "planning settings");
 }
+
+export async function saveNotificationSettings(_previousState: SettingsState, formData: FormData,): Promise<SettingsState> {
+
+  return saveSettings({
+      deadline_notifications_enabled:
+        formData.get("deadline_notifications_enabled") === "on",
+    },
+    "notification settings",
+  );
+}
