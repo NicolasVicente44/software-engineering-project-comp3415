@@ -10,8 +10,6 @@ import { changeEmail, changePassword } from "@/lib/auth/actions";
 import { DEFAULT_CREDIT_LIMIT } from "@/lib/planner/generate-plan";
 import { savePlanningSettings, saveProfileDetails, saveNotificationSettings } from "@/lib/settings/actions";
 import { createClient } from "@/lib/supabase/server";
-
-
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
     Card,
@@ -20,6 +18,8 @@ import {
     CardHeader,
     CardTitle,
 } from "@/components/ui/card";
+
+import { SendEmailButton } from "@/components/sendEmailTestBtn";
 
 // the student's profile, planning settings and account settings (us-11)
 export default async function ProfilePage() {
@@ -109,6 +109,9 @@ export default async function ProfilePage() {
                         action={saveNotificationSettings}
                         enabled={settings?.deadline_notifications_enabled ?? false}
                     />
+
+                    <SendEmailButton />
+
                 </SettingsCard>
             </ProfileSection>
         </PageContainer>
