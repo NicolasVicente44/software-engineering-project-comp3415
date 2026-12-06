@@ -33,16 +33,10 @@ export async function sendDeadlineReminderEmails() {
 
   const { data: courses, error: coursesError } = await supabase
     .from("student_courses")
-    .select(
-      "id, course_name, course_code, credits, status, prerequisites, class_days, class_start, class_end"
-    )
+    .select("id, course_name, course_code, credits, status, prerequisites, class_days, class_start, class_end")
     .eq("user_id", user.id);
 
   if (coursesError) throw coursesError;
-
-  // test variable for triggering deadlines on certain dates. remove when done testing
-  //const testDate = new Date("2026-10-30T08:00:00Z");
-
   const reminders = buildDeadlineReminders((courses ?? []) as StudentCourse[]);
   const results = [];
 
@@ -75,7 +69,6 @@ export async function sendDeadlineReminderEmails() {
 
     if (error) throw error;
     if (!data?.success) {throw new Error(`Failed to send ${reminder.type} reminder.`);}
-
     results.push({term: reminder.termName, type: reminder.type, courses: reminder.courses.map((course) => course.course_code)});
   }
 

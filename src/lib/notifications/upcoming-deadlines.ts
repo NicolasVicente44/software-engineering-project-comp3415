@@ -24,7 +24,6 @@ function isSevenDaysAway(deadlineDate: string, today: Date): boolean {
 export function buildDeadlineReminders(courses: StudentCourse[], today: Date = new Date()): StudentDeadlineReminder[] {
   const currentTerm = getCurrentTerm(today);
 
-  // 2. Check whether there are any courses for this term.
   if (courses.length === 0) return [];
 
   const reminders: StudentDeadlineReminder[] = [];

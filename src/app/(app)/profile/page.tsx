@@ -19,8 +19,6 @@ import {
     CardTitle,
 } from "@/components/ui/card";
 
-import { SendEmailButton } from "@/components/sendEmailTestBtn";
-
 // the student's profile, planning settings and account settings (us-11)
 export default async function ProfilePage() {
     const supabase = await createClient();
@@ -109,8 +107,6 @@ export default async function ProfilePage() {
                         action={saveNotificationSettings}
                         enabled={settings?.deadline_notifications_enabled ?? false}
                     />
-
-                    <SendEmailButton />
 
                 </SettingsCard>
             </ProfileSection>
