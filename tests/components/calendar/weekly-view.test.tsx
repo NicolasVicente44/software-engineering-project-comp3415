@@ -3,7 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import { WeeklyView } from "@/components/calendar/weekly-view";
 import type { StudentCourse } from "@/lib/planner/saved-plan";
 
-const TERM = { label: "Fall 2026", start: "2026-09-08", end: "2026-12-08", approximate: false };
+const TERM = { label: "Fall 2026", start: "2026-09-08", end: "2026-12-08", approximate: false, registrationDeadline: "2026-09-21", dropDeadline: "2026-11-06" };
 
 const course = (course_code: string, extra: Partial<StudentCourse> = {}): StudentCourse => ({
     id: `id-${course_code}`,

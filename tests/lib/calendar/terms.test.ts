@@ -5,9 +5,9 @@ import { getCurrentTerm, getTermDates } from "@/lib/calendar/terms";
 const day = (year: number, month: number, date: number, hour = 12) =>
   new Date(year, month - 1, date, hour);
 
-const FALL_2026 = { label: "Fall 2026", start: "2026-09-08", end: "2026-12-08", approximate: false };
-const WINTER_2027 = { label: "Winter 2027", start: "2027-01-04", end: "2027-04-06", approximate: false };
-const FALL_2027 = { label: "Fall 2027", start: "2027-09-08", end: "2027-12-18", approximate: true };
+const FALL_2026 = { label: "Fall 2026", start: "2026-09-08", end: "2026-12-08", approximate: false, registrationDeadline: "2026-09-21", dropDeadline: "2026-11-06" };
+const WINTER_2027 = { label: "Winter 2027", start: "2027-01-04", end: "2027-04-06", approximate: false, registrationDeadline: "2027-01-15", dropDeadline: "2027-03-05" };
+const FALL_2027 = { label: "Fall 2027", start: "2027-09-08", end: "2027-12-18", approximate: true, registrationDeadline: "2027-09-21", dropDeadline: "2027-11-06" };
 
 describe("getTermDates", () => {
   it("starts with Winter of next year when today is in November", () => {
@@ -39,8 +39,8 @@ describe("getTermDates", () => {
     expect(getTermDates(4, day(2026, 11, 16))).toEqual([
       { term: 1, ...WINTER_2027 },
       { term: 2, ...FALL_2027 },
-      { term: 3, label: "Winter 2028", start: "2028-01-05", end: "2028-04-23", approximate: true },
-      { term: 4, label: "Fall 2028", start: "2028-09-08", end: "2028-12-18", approximate: true },
+      { term: 3, label: "Winter 2028", start: "2028-01-05", end: "2028-04-23", approximate: true, registrationDeadline: "2028-01-15", dropDeadline: "2028-03-05", },
+      { term: 4, label: "Fall 2028", start: "2028-09-08", end: "2028-12-18", approximate: true, registrationDeadline: "2028-09-21", dropDeadline: "2028-11-06" },
     ]);
   });
 
