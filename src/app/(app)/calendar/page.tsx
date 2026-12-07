@@ -119,7 +119,7 @@ export default async function CalendarView() {
                             <Card>
                                 <CardHeader>
                                     <CardTitle>{`${term.label} · Term ${term.term}`}</CardTitle>
-                                    <TermDateRange start={term.start} end={term.end} approximate={term.approximate} />
+                                    <TermDateRange start={term.start} end={term.end} approximate={term.approximate} registrationDeadline={term.registrationDeadline} dropDeadline={term.dropDeadline} />
                                 </CardHeader>
                                 <CardContent>
                                     {term.courses.length === 0 ? (

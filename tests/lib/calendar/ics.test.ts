@@ -11,6 +11,8 @@ const WINTER: CalendarTerm = {
   end: "2027-04-23",
   approximate: true,
   courses: ["COMP-2477", "COMP-3415"],
+  registrationDeadline: "2027-01-15", 
+  dropDeadline: "2027-03-05"
 };
 
 const FALL: CalendarTerm = {
@@ -20,6 +22,8 @@ const FALL: CalendarTerm = {
   end: "2027-12-18",
   approximate: true,
   courses: ["COMP-4411"],
+  registrationDeadline: "2027-09-21", 
+  dropDeadline: "2027-11-06"
 };
 
 // the lines of the one VEVENT with this summary (us-10)
@@ -134,7 +138,7 @@ describe("buildIcs", () => {
 
 describe("buildIcs weekly classes (issue #34)", () => {
   // Sep 8, 2026 is a Tuesday
-  const TERM = { label: "Fall 2026", start: "2026-09-08", end: "2026-12-08", approximate: false };
+  const TERM = { label: "Fall 2026", start: "2026-09-08", end: "2026-12-08", approximate: false, registrationDeadline: "2026-09-21", dropDeadline: "2026-11-06", };
 
   const classCourse = (class_days: ClassDay[], course_code = "COMP-3415") => ({
     course_code,
@@ -174,7 +178,7 @@ describe("buildIcs weekly classes (issue #34)", () => {
 
   it("repeats until the end of the given term", () => {
     const ics = buildIcs([], NOW, {
-      term: { label: "Winter 2027", start: "2027-01-04", end: "2027-04-06", approximate: false },
+      term: { label: "Winter 2027", start: "2027-01-04", end: "2027-04-06", approximate: false, registrationDeadline: "2027-01-15", dropDeadline: "2027-03-05" },
       courses: [classCourse(["MON"])],
     });
 

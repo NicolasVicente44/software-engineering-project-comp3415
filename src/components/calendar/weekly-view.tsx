@@ -29,7 +29,7 @@ export function WeeklyView({ term, courses }: WeeklyViewProps) {
             <Card>
                 <CardHeader>
                     <CardTitle>{`This term · ${term.label}`}</CardTitle>
-                    <TermDateRange start={term.start} end={term.end} approximate={term.approximate} />
+                    <TermDateRange start={term.start} end={term.end} approximate={term.approximate} registrationDeadline={term.registrationDeadline} dropDeadline={term.dropDeadline} />
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4">
                     {courses.length === 0 && (
