@@ -49,6 +49,22 @@ docs/                 architecture diagram
 
 ![GradPath system architecture](docs/architecture.png)
 
+### How to Use GradPath
+
+1. **Create an account.** Sign up with your email and password, then click the confirmation link in the email. Use **Forgot password** on the login page if you need to reset it.
+2. **Set up your profile.** Open **Profile** from the sidebar and enter your name, school and program, your credit limit per term (for example 2.5) and the total credits you need to graduate. You can also turn deadline reminders on or off and change your email or password here.
+3. **Add your courses.** Open **Courses** and click **Add Course**. For each course enter the name, code (for example `COMP-3415`), credits and status:
+   - **Completed** or **In Progress** for courses you have finished or are taking now. You can add class days and times so they show on the calendar.
+   - **Failed** or **Dropped** for courses you still need to take. These are the courses GradPath plans.
+   - **Prerequisites** as a comma-separated list of course codes, for example `COMP-2412, MATH-1271`. Each prerequisite must already be in your course list, and circular prerequisites are rejected.
+
+   Use the search box, filter tabs and sort menu to find courses. Click a course to edit or delete it; if other courses depend on it, GradPath lists them and asks you to confirm.
+4. **Generate your plan.** Open **My Plan** and click **Generate Plan**. Each term card shows its courses and credits, and no term goes over your credit limit. Switch to the prerequisite map to see how your courses connect.
+5. **Keep the plan up to date.** When you change a course's status (for example from In Progress to Completed, or to Failed), the saved plan is recalculated and My Plan shows which courses moved. If you change your credit limit, My Plan warns you that the plan is out of date; click **Regenerate Plan**.
+6. **Check your calendar.** Open **Calendar** to see this term's weekly classes and the dates of each planned term. Click **Export (.ics)** and import the file into Google Calendar or Outlook.
+7. **Share with your advisor.** On **Courses**, click **Export CSV** to download your course list (name, code, credits, status and prerequisites) and send it to your academic advisor.
+8. **Track your progress.** The **Dashboard** shows how many credits you have completed out of the credits you need to graduate.
+
 ---
 
 ## Tech Stack & Setup
@@ -89,7 +105,7 @@ This repository is built with:
 
    `.env.local` is git-ignored. Never commit real keys.
 
-4. Set up the database. In the Supabase dashboard, open the **SQL Editor** and run every file in [`supabase/migrations/`](supabase/migrations/) in filename order (oldest first). They create the `student_settings` table (profile, planning settings and the saved plan) with its row-level security policies, and add the prerequisite and class-time columns to `student_courses`. The `student_courses` table itself is not created by these migrations yet, so it must already exist before you run them.
+4. Set up the database. In the Supabase dashboard, open the **SQL Editor** and run every file in [`supabase/migrations/`](supabase/migrations/) in filename order (oldest first). They create the `student_courses` table (each student's courses, with prerequisites and class times) and the `student_settings` table (profile, planning settings and the saved plan), each with row-level security policies so students can only see and change their own data. Every migration is safe to run more than once.
 
 5. Configure Supabase Auth redirects. Sign-up confirmation, password reset and email change links all return through `/auth/callback`. In **Authentication → URL Configuration**:
    - **Site URL:** `http://localhost:3000`
