@@ -5,7 +5,7 @@ Course project for **COMP 3415: Software Engineering** at Lakehead University.
 **Team:** Nicolas Vicente, Bao Kien Tran, Kris Stallard, Brice Stemmler
 
 **Description:**
-GradPath is a web app that helps university students plan the rest of their degree. Students enter their own courses, with credits, status, prerequisites and class times. GradPath then builds a term-by-term plan that schedules every course after its prerequisites and keeps each term under the student's credit limit. When a course is completed, failed or dropped, the plan is recalculated. Students can track their progress toward graduation, see their week on a calendar, export the plan to a calendar app and get email reminders before registration and drop deadlines. Academic advisors can review the plans of the students assigned to them and leave comments on courses.
+GradPath is a web app that helps university students plan the rest of their degree. Students enter their own courses, with credits, status, prerequisites and class times. GradPath then builds a term-by-term plan that schedules every course after its prerequisites and keeps each term under the student's credit limit. When a course is completed, failed or dropped, the plan is recalculated. Students can track their progress toward graduation, see their week on a calendar, export the plan to a calendar app and get email reminders before registration and drop deadlines. They can also export their course list as a CSV file to share with an academic advisor.
 
 Because students enter their own course data, GradPath works for any school or program; there is no central course catalogue.
 
@@ -20,7 +20,7 @@ Because students enter their own course data, GradPath works for any school or p
 | Per-term credit limit; courses that don't fit move to the next term with room | US-06 |
 | Saved plans that recalculate when a course is completed, failed or dropped, with "Moved" / "Retake" badges | US-05 |
 | Email reminders before registration and drop deadlines, with an on / off setting | US-07 |
-| Advisor plan review: advisors see their assigned students' plans read-only and comment on courses | US-08 |
+| Export the course list as a CSV file (name, code, credits, status, prerequisites) to share with an advisor; values are escaped against spreadsheet formula injection | US-08 (revised) |
 | Calendar page with real term dates, a weekly view of the current term's classes, and `.ics` export for Google Calendar or Outlook | US-10 |
 | Profile page: name, school, program, credit limit, credits to graduate, reminder setting, email and password changes; dashboard progress to graduation | US-11 |
 
@@ -89,7 +89,7 @@ This repository is built with:
 
    `.env.local` is git-ignored. Never commit real keys.
 
-4. Set up the database. In the Supabase dashboard, open the **SQL Editor** and run every file in [`supabase/migrations/`](supabase/migrations/) in filename order (oldest first). Together they create all of GradPath's tables (courses, settings and saved plans, term dates and deadlines, advisor assignments and comments) and their row-level security policies. A fresh Supabase project needs nothing else.
+4. Set up the database. In the Supabase dashboard, open the **SQL Editor** and run every file in [`supabase/migrations/`](supabase/migrations/) in filename order (oldest first). They create the `student_settings` table (profile, planning settings and the saved plan) with its row-level security policies, and add the prerequisite and class-time columns to `student_courses`. The `student_courses` table itself is not created by these migrations yet, so it must already exist before you run them.
 
 5. Configure Supabase Auth redirects. Sign-up confirmation, password reset and email change links all return through `/auth/callback`. In **Authentication → URL Configuration**:
    - **Site URL:** `http://localhost:3000`

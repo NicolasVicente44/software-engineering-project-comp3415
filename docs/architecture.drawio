@@ -8,10 +8,7 @@
           <mxGeometry height="30" width="500" x="40" y="-90" as="geometry" />
         </mxCell>
         <mxCell id="uStudent" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="Student" vertex="1">
-          <mxGeometry height="40" width="140" x="270" y="-28" as="geometry" />
-        </mxCell>
-        <mxCell id="uAdvisor" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="Academic Advisor" vertex="1">
-          <mxGeometry height="40" width="140" x="640" y="-28" as="geometry" />
+          <mxGeometry height="40" width="140" x="470" y="-28" as="geometry" />
         </mxCell>
         <mxCell id="pres" parent="1" style="swimlane;startSize=30;html=1;fontSize=14;fillColor=#f0f4fb;strokeColor=#6c8ebf;fontColor=#1f3a6e;align=left;spacingLeft=10;" value="Presentation layer (browser: React 19, Tailwind CSS, shadcn/ui)" vertex="1">
           <mxGeometry height="255" width="1000" x="40" y="52" as="geometry" />
@@ -20,46 +17,40 @@
           <mxGeometry height="24" width="24" x="960" y="3" as="geometry" />
         </mxCell>
         <mxCell id="pAuth" parent="pres" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;Auth pages&lt;/b&gt;&lt;br&gt;&lt;small&gt;/login, /signup, /forgot-password, /reset-password&lt;/small&gt;" vertex="1">
-          <mxGeometry height="70" width="130" x="15" y="45" as="geometry" />
+          <mxGeometry height="70" width="154" x="15" y="45" as="geometry" />
         </mxCell>
         <mxCell id="pDash" parent="pres" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;Dashboard&lt;/b&gt;&lt;br&gt;&lt;small&gt;/dashboard: progress to graduation&lt;/small&gt;" vertex="1">
-          <mxGeometry height="70" width="130" x="153" y="45" as="geometry" />
+          <mxGeometry height="70" width="154" x="177" y="45" as="geometry" />
         </mxCell>
         <mxCell id="pCourse" parent="pres" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;Courses&lt;/b&gt;&lt;br&gt;&lt;small&gt;/courses (stats, search, filters), /add, /[id]/edit&lt;/small&gt;" vertex="1">
-          <mxGeometry height="70" width="130" x="291" y="45" as="geometry" />
+          <mxGeometry height="70" width="154" x="339" y="45" as="geometry" />
         </mxCell>
-        <mxCell id="pPlan" parent="pres" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;My Plan&lt;/b&gt;&lt;br&gt;&lt;small&gt;/plan: term cards, prerequisite map, advisor comments&lt;/small&gt;" vertex="1">
-          <mxGeometry height="70" width="130" x="429" y="45" as="geometry" />
+        <mxCell id="pPlan" parent="pres" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;My Plan&lt;/b&gt;&lt;br&gt;&lt;small&gt;/plan: term cards, prerequisite map&lt;/small&gt;" vertex="1">
+          <mxGeometry height="70" width="154" x="501" y="45" as="geometry" />
         </mxCell>
         <mxCell id="pCal" parent="pres" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;Calendar&lt;/b&gt;&lt;br&gt;&lt;small&gt;/calendar: weekly classes, term dates, .ics export&lt;/small&gt;" vertex="1">
-          <mxGeometry height="70" width="130" x="567" y="45" as="geometry" />
+          <mxGeometry height="70" width="154" x="663" y="45" as="geometry" />
         </mxCell>
         <mxCell id="pProfile" parent="pres" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;Profile&lt;/b&gt;&lt;br&gt;&lt;small&gt;/profile: details, planning and reminder settings, account&lt;/small&gt;" vertex="1">
-          <mxGeometry height="70" width="130" x="705" y="45" as="geometry" />
-        </mxCell>
-        <mxCell id="pAdvisor" parent="pres" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;Advisor review&lt;/b&gt;&lt;br&gt;&lt;small&gt;assigned students, read-only plans, comments&lt;/small&gt;" vertex="1">
-          <mxGeometry height="70" width="142" x="843" y="45" as="geometry" />
+          <mxGeometry height="70" width="154" x="825" y="45" as="geometry" />
         </mxCell>
         <mxCell id="cLayout" parent="pres" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#e8eefb;strokeColor=#6c8ebf;" value="&lt;b&gt;App layout&lt;/b&gt;&lt;br&gt;&lt;small&gt;collapsible sidebar (drawer on mobile), site header, breadcrumbs, page header&lt;/small&gt;" vertex="1">
-          <mxGeometry height="105" width="130" x="15" y="135" as="geometry" />
+          <mxGeometry height="105" width="154" x="15" y="135" as="geometry" />
         </mxCell>
         <mxCell id="cAuth" parent="pres" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#e8eefb;strokeColor=#6c8ebf;" value="&lt;b&gt;Auth components&lt;/b&gt;&lt;br&gt;&lt;small&gt;AuthShell, AuthCard, login / forgot / reset forms, password-strength hint&lt;/small&gt;" vertex="1">
-          <mxGeometry height="105" width="130" x="153" y="135" as="geometry" />
+          <mxGeometry height="105" width="154" x="177" y="135" as="geometry" />
         </mxCell>
         <mxCell id="cCourse" parent="pres" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#e8eefb;strokeColor=#6c8ebf;" value="&lt;b&gt;Course components&lt;/b&gt;&lt;br&gt;&lt;small&gt;CourseBrowser, CourseCard, CourseForm, CourseDeleteButton&lt;/small&gt;" vertex="1">
-          <mxGeometry height="105" width="130" x="291" y="135" as="geometry" />
+          <mxGeometry height="105" width="154" x="339" y="135" as="geometry" />
         </mxCell>
         <mxCell id="cPlan" parent="pres" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#e8eefb;strokeColor=#6c8ebf;" value="&lt;b&gt;Plan components&lt;/b&gt;&lt;br&gt;&lt;small&gt;TermCard (Moved / Retake badges), PlanMap (prerequisite map), view tabs&lt;/small&gt;" vertex="1">
-          <mxGeometry height="105" width="130" x="429" y="135" as="geometry" />
+          <mxGeometry height="105" width="154" x="501" y="135" as="geometry" />
         </mxCell>
         <mxCell id="cCal" parent="pres" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#e8eefb;strokeColor=#6c8ebf;" value="&lt;b&gt;Calendar and profile components&lt;/b&gt;&lt;br&gt;&lt;small&gt;weekly schedule; profile, planning, reminder, email and password forms&lt;/small&gt;" vertex="1">
-          <mxGeometry height="105" width="130" x="567" y="135" as="geometry" />
-        </mxCell>
-        <mxCell id="cAdvisor" parent="pres" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#e8eefb;strokeColor=#6c8ebf;" value="&lt;b&gt;Advisor components&lt;/b&gt;&lt;br&gt;&lt;small&gt;student list, read-only plan view, course comment form&lt;/small&gt;" vertex="1">
-          <mxGeometry height="105" width="130" x="705" y="135" as="geometry" />
+          <mxGeometry height="105" width="154" x="663" y="135" as="geometry" />
         </mxCell>
         <mxCell id="cUi" parent="pres" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#e8eefb;strokeColor=#6c8ebf;" value="&lt;b&gt;shadcn/ui&lt;/b&gt;&lt;br&gt;&lt;small&gt;Alert, Avatar, Badge, Button, Card, Dropdown, Input, Label, Progress, Select, Sheet, Sidebar, Tabs, Tooltip&lt;/small&gt;" vertex="1">
-          <mxGeometry height="105" width="142" x="843" y="135" as="geometry" />
+          <mxGeometry height="105" width="154" x="825" y="135" as="geometry" />
         </mxCell>
         <mxCell id="app" parent="1" style="swimlane;startSize=30;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#222222;align=left;spacingLeft=10;" value="Application layer (Next.js 16 App Router, TypeScript)" vertex="1">
           <mxGeometry height="410" width="1000" x="40" y="407" as="geometry" />
@@ -73,7 +64,7 @@
         <mxCell id="aPages" parent="app" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;Server Components&lt;/b&gt;&lt;br&gt;&lt;small&gt;(app)/layout.tsx: signed-in check and sidebar shell; page.tsx files load the user's data and render&lt;/small&gt;" vertex="1">
           <mxGeometry height="75" width="240" x="255" y="45" as="geometry" />
         </mxCell>
-        <mxCell id="aRoute" parent="app" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;Route handlers&lt;/b&gt;&lt;br&gt;&lt;small&gt;/auth/callback: email-link code to session, safe redirect; /calendar/export: returns the .ics file&lt;/small&gt;" vertex="1">
+        <mxCell id="aRoute" parent="app" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;Route handlers&lt;/b&gt;&lt;br&gt;&lt;small&gt;/auth/callback: email-link code to session, safe redirect; /calendar/export: .ics file; /courses/export: CSV file&lt;/small&gt;" vertex="1">
           <mxGeometry height="75" width="230" x="505" y="45" as="geometry" />
         </mxCell>
         <mxCell id="aClients" parent="app" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;Supabase clients&lt;/b&gt;&lt;br&gt;&lt;small&gt;client.ts (browser), server.ts (cookie-based), proxy.ts (updateSession)&lt;/small&gt;" vertex="1">
@@ -85,7 +76,7 @@
         <mxCell id="aActCourse" parent="app" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;Course Server Actions&lt;/b&gt;&lt;br&gt;&lt;small&gt;create / update / deleteCourse: ownership check, prerequisite validation, update dependents, recalculate saved plan&lt;/small&gt;" vertex="1">
           <mxGeometry height="75" width="240" x="255" y="135" as="geometry" />
         </mxCell>
-        <mxCell id="aActPlan" parent="app" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;Plan and advisor Server Actions&lt;/b&gt;&lt;br&gt;&lt;small&gt;generate and save a plan; advisors load assigned students and add course comments&lt;/small&gt;" vertex="1">
+        <mxCell id="aActPlan" parent="app" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;Plan Server Actions&lt;/b&gt;&lt;br&gt;&lt;small&gt;generate, save and recalculate the student's term-by-term plan&lt;/small&gt;" vertex="1">
           <mxGeometry height="75" width="230" x="505" y="135" as="geometry" />
         </mxCell>
         <mxCell id="aActSettings" parent="app" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;Settings Server Actions&lt;/b&gt;&lt;br&gt;&lt;small&gt;profile details; credit limit, credits to graduate, reminders on / off&lt;/small&gt;" vertex="1">
@@ -124,13 +115,13 @@
         <mxCell id="logoSupa" parent="data" style="shape=image;html=1;aspect=fixed;image=https://icons.diagrams.net/assets/tabler-outline/1/Brand_Supabase.svg;" value="" vertex="1">
           <mxGeometry height="24" width="24" x="960" y="3" as="geometry" />
         </mxCell>
-        <mxCell id="dAuth" parent="data" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;Supabase Auth&lt;/b&gt;&lt;br&gt;&lt;small&gt;email / password accounts for students and advisors, confirmation, reset and email-change links, JWT sessions in cookies&lt;/small&gt;" vertex="1">
+        <mxCell id="dAuth" parent="data" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;Supabase Auth&lt;/b&gt;&lt;br&gt;&lt;small&gt;email / password student accounts, confirmation, reset and email-change links, JWT sessions in cookies&lt;/small&gt;" vertex="1">
           <mxGeometry height="100" width="230" x="15" y="55" as="geometry" />
         </mxCell>
-        <mxCell id="dDb" parent="data" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;PostgreSQL&lt;/b&gt; (schema in supabase/migrations)&lt;br&gt;&lt;small&gt;&lt;b&gt;student_courses&lt;/b&gt;: code, name, credits, status, AND / OR prerequisite rules, class days and times&lt;br&gt;&lt;b&gt;student_settings&lt;/b&gt;: profile, credit limit, credits to graduate, reminders on / off, saved plan (jsonb)&lt;br&gt;&lt;b&gt;term dates and deadlines&lt;/b&gt;: term start / end, registration and drop deadlines&lt;br&gt;&lt;b&gt;advisor data&lt;/b&gt;: advisor-student assignments, plan comments&lt;/small&gt;" vertex="1">
+        <mxCell id="dDb" parent="data" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;PostgreSQL&lt;/b&gt; (migrations in supabase/migrations)&lt;br&gt;&lt;small&gt;&lt;b&gt;student_courses&lt;/b&gt;: code, name, credits, status, AND / OR prerequisite rules, class days and times&lt;br&gt;&lt;b&gt;student_settings&lt;/b&gt;: profile, credit limit, credits to graduate, reminders on / off, saved plan (jsonb)&lt;/small&gt;" vertex="1">
           <mxGeometry height="170" width="460" x="260" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="dRls" parent="data" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;Row Level Security&lt;/b&gt;&lt;br&gt;&lt;small&gt;students: owner-only access to their own rows; advisors: read-only plans and comments for assigned students only&lt;/small&gt;" vertex="1">
+        <mxCell id="dRls" parent="data" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;Row Level Security&lt;/b&gt;&lt;br&gt;&lt;small&gt;owner-only access: each student can read and change only their own rows&lt;/small&gt;" vertex="1">
           <mxGeometry height="100" width="250" x="735" y="55" as="geometry" />
         </mxCell>
         <mxCell id="dev" parent="1" style="swimlane;startSize=30;html=1;fontSize=14;fillColor=#fafafa;strokeColor=#999999;fontColor=#333333;align=left;spacingLeft=10;" value="Development and quality" vertex="1">
@@ -161,9 +152,6 @@
           <mxGeometry height="50" width="140" x="1200" y="560" as="geometry" />
         </mxCell>
         <mxCell id="e1" edge="1" parent="1" source="uStudent" style="endArrow=classic;html=1;strokeColor=#475569;strokeWidth=1.5;" target="pres" value="">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e2" edge="1" parent="1" source="uAdvisor" style="endArrow=classic;html=1;strokeColor=#475569;strokeWidth=1.5;" target="pres" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e4" edge="1" parent="1" source="pres" style="endArrow=classic;startArrow=classic;html=1;strokeColor=#475569;strokeWidth=1.5;labelBackgroundColor=default;" target="app" value="HTTPS: page requests, Server Action form posts">
